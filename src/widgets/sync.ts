@@ -1,0 +1,34 @@
+import { Platform } from 'react-native';
+
+import type { Daily } from '@/lib/types';
+
+import type { DailyWidgetProps } from './daily-widget';
+
+function toProps(d: Daily): DailyWidgetProps {
+  const red = d.passage.verses
+    .flatMap((v) => v.segments.filter((s) => s.j).map((s) => s.t.trim()))
+    .filter(Boolean)
+    .join(' ');
+  return { words: red || d.passage.text, reference: d.passage.reference, title: d.title };
+}
+
+function midnightAfter(date: string): Date {
+  const [y, m, day] = date.split('-').map(Number);
+  return new Date(y, m - 1, day + 1, 0, 0, 5);
+}
+
+/**
+ * Puts today's saying on the home-screen widget, and tomorrow's ready to switch over at midnight.
+ * Only iOS has the widget for now. Loaded lazily so Android and web never touch the widget code.
+ */
+export async function syncWidget(today: Daily, tomorrow?: Daily) {
+  if (Platform.OS !== 'ios') return;
+  try {
+    const { dailyWidget } = await import('./daily-widget');
+    const entries = [{ date: new Date(), props: toProps(today) }];
+    if (tomorrow) entries.push({ date: midnightAfter(today.date), props: toProps(tomorrow) });
+    dailyWidget.updateTimeline(entries);
+  } catch {
+    // Expo Go has no widget support; the app works the same without it.
+  }
+}
