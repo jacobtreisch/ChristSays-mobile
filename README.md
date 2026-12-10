@@ -1,3 +1,88 @@
 # Christ Says app
 
-The Expo app for Christ Says. The first version comes as a pull request.
+The phone app for Christ Says: the words of Jesus, every day.
+Expo SDK 58, Expo Router, TypeScript, TanStack Query. Talks to the Christ Says API (`christsays-api` repo) at `https://api.christsays.com`.
+
+This is a first testable version for your own phone, not a store build. It's free, with no ads and no payments.
+
+## What's in it
+
+- **Sign in** (same as Trope Shelf): Sign in with Apple, Google, or email and password with a 6-digit reset code by email.
+- **First run:** what the app does, and an optional daily reminder time.
+- **Today:** the day's saying of Jesus in red letters on a dark hero, a short reflection and a one-line prayer, an "Amen" that counts the day toward your prayer streak, your streak, and the rest of this week's sayings.
+- **Ask:** type what's on your heart ("I'm worried about money") or pick one of 22 topics, and read what Jesus said. It's a Postgres full-text search of the red letters plus a hand-picked list per topic. No AI writes the answer.
+- **Prayers:** your prayer journal. Add a prayer with a category, tap the hand each day you pray for it, mark it answered with a note, and keep a streak.
+- **Gospels:** Matthew, Mark, Luke and John up front, and the whole World English Bible below. Tap a verse to share it, save it or pray about it.
+- **You:** streak and stats, saved verses, the daily reminder, About (Bible source and credits), your name, sign out, delete account.
+- **Home-screen widget (iPhone):** "Red Letter Daily" in small, medium and large sizes. The app gives it today's and tomorrow's saying, so it turns over at midnight.
+- **Reminders:** local notifications set on the phone. No push server, no extra accounts.
+
+The tab bar is the phone's own (`expo-router/native-tabs`): Liquid Glass on iOS 26 and later, with Ask in its own round search button.
+
+## Where the words come from
+
+- **Scripture:** the World English Bible (WEB), which is in the public domain. The API downloads it from eBible.org the first time it starts. The red letters come from the `\wj` marks in that text.
+- **Reflections and prayers** under each daily saying were written for this app by Claude (Anthropic's AI). The About screen says so.
+
+## Run it on your phone with Expo Go
+
+1. Install Node 20 or newer, then in this folder:
+   ```bash
+   npm install
+   cp .env.example .env
+   ```
+2. `.env` points at `https://api.christsays.com` by default. To use an API on your computer, set
+   `EXPO_PUBLIC_API_URL` to your computer's LAN IP (not `localhost`) and port `5080`.
+3. Start it:
+   ```bash
+   npx expo start
+   ```
+4. Install **Expo Go** and scan the QR code.
+
+What works in Expo Go: email and password, Apple sign-in (on an iPhone), reminders, and every screen.
+What needs a development build: Google sign-in and the home-screen widget.
+
+## Development build (Google sign-in and the widget)
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init          # links the project to your Expo account
+npx eas-cli@latest build --profile development --platform ios   # or android
+```
+
+Install it, then run `npx expo start --dev-client`.
+iOS builds need an Apple Developer account and your device registered (`npx eas-cli@latest device:create`).
+
+### The widget needs an App Group
+
+The widget and the app share today's saying through the App Group `group.com.christsays`. EAS sets it up when it
+creates the iOS credentials. If you manage certificates yourself, add the App Group capability to both
+`com.christsays` and the widget target `com.christsays.ExpoWidgetsTarget` in the Apple Developer site.
+
+## Google sign-in setup
+
+You create these in Google Cloud Console (APIs & Services, Credentials). The API README has the consent-screen steps.
+
+1. Create three OAuth client ids: **Web application**, **iOS** (bundle id `com.christsays`) and
+   **Android** (package `com.christsays`, plus the SHA-1 that `npx eas-cli@latest credentials` shows).
+2. In `.env` set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and
+   `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` (the iOS client's "iOS URL scheme").
+3. Put the same three client ids in the API's `Google__ClientIds` setting, separated by commas.
+
+## Apple sign-in setup
+
+In the Apple Developer site, turn on **Sign in with Apple** for the App ID `com.christsays`.
+The API checks Apple’s tokens against `Apple__ClientIds`, which defaults to `com.christsays` plus Expo Go’s id for testing.
+
+## Checks
+
+```bash
+npx tsc --noEmit
+npx expo lint
+```
+
+## Before a store release
+
+- Use your own icon and splash if you want something other than the gold cross in `assets/images`.
+- Add a privacy policy page (the stores ask for one): what's stored is the account email, name, prayers, saved verses and prayer days.
+- Read over the 72 reflections in the API's `daily-sayings.json`.
