@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { hasNativeModule } from '@/lib/config';
 import type { Daily } from '@/lib/types';
 
 import type { DailyWidgetProps } from './daily-widget';
@@ -19,16 +20,17 @@ function midnightAfter(date: string): Date {
 
 /**
  * Puts today's saying on the home-screen widget, and tomorrow's ready to switch over at midnight.
- * Only iOS has the widget for now. Loaded lazily so Android and web never touch the widget code.
+ * Only iOS has the widget for now. The widget code is loaded only when the build has the widget module,
+ * so Android, web and Expo Go never touch it (loading it there throws "Cannot find native module").
  */
 export async function syncWidget(today: Daily, tomorrow?: Daily) {
-  if (Platform.OS !== 'ios') return;
+  if (Platform.OS !== 'ios' || !hasNativeModule('ExpoWidgets')) return;
   try {
     const { dailyWidget } = await import('./daily-widget');
     const entries = [{ date: new Date(), props: toProps(today) }];
     if (tomorrow) entries.push({ date: midnightAfter(today.date), props: toProps(tomorrow) });
     dailyWidget.updateTimeline(entries);
   } catch {
-    // Expo Go has no widget support; the app works the same without it.
+    // A widget update failing should never affect the app.
   }
 }

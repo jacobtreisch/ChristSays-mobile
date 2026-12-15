@@ -2,7 +2,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 
-import { config } from './config';
+import { config, inExpoGo } from './config';
 
 export type AppleResult = { idToken: string; nonce: string; fullName: string | null };
 
@@ -39,6 +39,7 @@ let google: GoogleModule | null | undefined;
 // The Google library has native code that isn't in Expo Go, so it's loaded only when it's there.
 function loadGoogle(): GoogleModule | null {
   if (google !== undefined) return google;
+  if (inExpoGo) return (google = null);
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     google = require('@react-native-google-signin/google-signin') as GoogleModule;
