@@ -25,7 +25,7 @@ export default function About() {
         <Body muted style={{ fontSize: 14 }}>
           The name “World English Bible” is a trademark. The text is used here unchanged.
         </Body>
-        <Text style={{ color: t.primary, fontWeight: '600' }} onPress={() => void Linking.openURL('https://ebible.org/web/')}>
+        <Text style={{ color: t.accent, fontFamily: fonts.bodyItalic }} onPress={() => void Linking.openURL('https://ebible.org/web/')}>
           ebible.org/web
         </Text>
       </Card>

@@ -2,22 +2,25 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Cross, Ornament, SmallCaps } from '@/components/ornament';
+import { useSky } from '@/components/page';
 import { Button, ErrorText, Field } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
 import { appleAvailable, googleAvailable, signInWithApple, signInWithGoogle } from '@/lib/social';
-import { fonts, radius, shadow, space, useTheme } from '@/lib/theme';
+import { fonts, skyColors, space, useTheme } from '@/lib/theme';
 
-/** Sign in, as in Trope Shelf: Apple, Google, or email and password, under a night-to-wine hero with Matthew 11:28. */
+/** Sign in with Apple, Google, or email and password, under the hour's sky with Matthew 11:28 in red. */
 export default function SignIn() {
   const { signIn, signInWithGoogleToken, signInWithAppleToken } = useAuth();
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const sky = useSky();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState<null | 'email' | 'google' | 'apple'>(null);
@@ -45,39 +48,34 @@ export default function SignIn() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + space.xl }}>
         <LinearGradient
-          colors={t.hero}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ paddingTop: insets.top + space.xxl * 1.5, paddingHorizontal: space.xl, paddingBottom: space.xxl * 2.2, gap: space.lg, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', right: -80, top: -40, width: 280, height: 280, borderRadius: 140, backgroundColor: 'rgba(226,194,122,0.10)' }} />
-          <View style={{ position: 'absolute', left: -60, bottom: -90, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(240,163,154,0.08)' }} />
-          <Animated.View entering={FadeIn.duration(700)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <View style={{ width: 22, height: 1, backgroundColor: t.gold }} />
-            <Text style={{ color: t.gold, fontSize: 12, fontWeight: '800', letterSpacing: 2.4 }}>THE WORDS OF JESUS</Text>
+          colors={skyColors(t, sky)}
+          locations={[0, 0.6, 1]}
+          style={{ paddingTop: insets.top + space.xxl * 1.6, paddingHorizontal: space.page, paddingBottom: space.xxl, gap: space.lg, alignItems: 'center' }}>
+          <Animated.View entering={FadeIn.duration(800)}>
+            <Cross size={30} />
           </Animated.View>
-          <Animated.Text entering={FadeInDown.delay(100).duration(700)} style={{ fontFamily: fonts.display, fontSize: 54, lineHeight: 56, color: t.heroText }}>
-            Christ Says
-          </Animated.Text>
-          <Animated.View entering={FadeInDown.delay(250).duration(700)} style={{ gap: space.sm }}>
-            <Text style={{ fontFamily: fonts.scriptureItalic, fontSize: 24, lineHeight: 32, color: t.heroRed }}>
+          <Animated.View entering={FadeInDown.delay(100).duration(700)} style={{ alignItems: 'center', gap: 6 }}>
+            <SmallCaps center>The words of Jesus</SmallCaps>
+            <Text style={{ fontFamily: fonts.display, fontSize: 56, lineHeight: 60, color: t.text, textAlign: 'center' }}>Christ Says</Text>
+          </Animated.View>
+          <Animated.View entering={FadeInDown.delay(250).duration(700)} style={{ alignItems: 'center', gap: space.sm, maxWidth: 330 }}>
+            <Ornament width={110} />
+            <Text style={{ fontFamily: fonts.scriptureItalic, fontSize: 24, lineHeight: 32, color: t.red, textAlign: 'center', marginTop: space.sm }}>
               “Come to me, all you who labor and are heavily burdened, and I will give you rest.”
             </Text>
-            <Text style={{ fontFamily: fonts.displaySemi, fontSize: 16, color: t.gold, letterSpacing: 0.4 }}>Matthew 11:28</Text>
+            <SmallCaps center color={t.gold}>
+              Matthew 11:28
+            </SmallCaps>
           </Animated.View>
         </LinearGradient>
 
-        <Animated.View
-          entering={FadeInDown.delay(350).duration(700)}
-          style={[
-            { marginTop: -space.xxl * 1.4, marginHorizontal: space.lg, padding: space.xl, gap: space.md, borderRadius: radius.xl, backgroundColor: t.elevated, borderWidth: 1, borderColor: t.border },
-            shadow(t, 3),
-          ]}>
+        <Animated.View entering={FadeInDown.delay(350).duration(700)} style={{ paddingHorizontal: space.page, paddingTop: space.md, gap: space.lg }}>
           {hasApple ? (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
               buttonStyle={t.dark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-              cornerRadius={25}
-              style={{ height: 50 }}
+              cornerRadius={26}
+              style={{ height: 52 }}
               onPress={() =>
                 run('apple', async () => {
                   const r = await signInWithApple();
@@ -102,9 +100,9 @@ export default function SignIn() {
           ) : null}
           {hasApple || hasGoogle ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginVertical: space.xs }}>
-              <View style={{ flex: 1, height: 1, backgroundColor: t.border }} />
-              <Text style={{ color: t.textFaint, fontSize: 12, fontWeight: '700', letterSpacing: 1.2 }}>OR</Text>
-              <View style={{ flex: 1, height: 1, backgroundColor: t.border }} />
+              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />
+              <Text style={{ color: t.textFaint, fontFamily: fonts.bodyItalic, fontSize: 16 }}>or with email</Text>
+              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />
             </View>
           ) : null}
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
@@ -112,13 +110,13 @@ export default function SignIn() {
           <ErrorText message={error} />
           <Button title="Sign in" loading={busy === 'email'} disabled={!email || !password} onPress={() => run('email', () => signIn(email.trim(), password))} />
           <Link href="/forgot-password" style={{ alignSelf: 'center', paddingVertical: space.xs }}>
-            <Text style={{ color: t.textMuted, fontSize: 14 }}>Forgot your password?</Text>
+            <Text style={{ color: t.textMuted, fontFamily: fonts.bodyItalic, fontSize: 16 }}>Forgot your password?</Text>
           </Link>
         </Animated.View>
 
         <View style={{ alignItems: 'center', gap: space.md, marginTop: space.xl, paddingHorizontal: space.xl }}>
           <Link href="/sign-up">
-            <Text style={{ color: t.primary, fontWeight: '700', fontSize: 15 }}>New here? Create a free account</Text>
+            <Text style={{ color: t.accent, fontFamily: fonts.bodyMedium, fontSize: 17 }}>New here? Create a free account</Text>
           </Link>
           <Text style={{ color: t.textFaint, fontSize: 12, textAlign: 'center' }}>Free, with no ads. Scripture from the World English Bible.</Text>
           {__DEV__ ? <Text style={{ color: t.textFaint, fontSize: 11 }}>API: {config.apiUrl}</Text> : null}

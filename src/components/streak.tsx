@@ -1,74 +1,72 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { weekdayLetter } from '@/lib/dates';
 import { useCheckIn, useStats } from '@/lib/queries';
-import { fonts, radius, shadow, space, useTheme } from '@/lib/theme';
+import { fonts, space, useTheme } from '@/lib/theme';
 
 import { PressableScale, Skeleton, tap } from './motion';
+import { SmallCaps } from './ornament';
 
-/** Days in a row with a prayer, the last seven days as dots, and "I prayed today". */
-export function StreakCard() {
+/**
+ * The week of prayer: seven candles, one for each of the last seven days, lit on the days you prayed.
+ * With `checkIn`, a line under it lets you mark today.
+ */
+export function WeekOfPrayer({ checkIn: showCheckIn }: { checkIn?: boolean }) {
   const t = useTheme();
   const { data } = useStats();
   const checkIn = useCheckIn();
-  if (!data) return <Skeleton width="100%" height={150} />;
+  if (!data) return <Skeleton width="100%" height={110} />;
   const s = data.streak;
   const days = s.current === 1 ? 'day' : 'days';
   return (
-    <View style={[{ borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: t.border, backgroundColor: t.surface }, shadow(t, 1)]}>
-      <View style={{ padding: space.lg, gap: space.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <LinearGradient colors={['#E2C27A', '#A8812F']} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="flame" size={24} color="#FFFFFF" />
-          </LinearGradient>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: fonts.display, fontSize: 28, color: t.text, lineHeight: 32 }}>
-              {s.current} {days} of prayer
-            </Text>
-            <Text style={{ color: t.textMuted, fontSize: 13 }}>
-              {s.prayedToday
-                ? 'You’ve prayed today. See you tomorrow.'
-                : s.current > 0
-                  ? 'Pray today to keep it going.'
-                  : s.best > 0
-                    ? `Your best is ${s.best} days. Start again today.`
-                    : 'Pray once a day and watch it grow.'}
-            </Text>
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {s.lastSevenDays.map((d, i) => {
-            const today = i === s.lastSevenDays.length - 1;
-            return (
-              <View key={d.date} style={{ alignItems: 'center', gap: 6 }}>
-                {d.prayed ? (
-                  <Animated.View entering={today ? ZoomIn.springify() : undefined}>
-                    <LinearGradient colors={[t.hero[1], t.hero[2]]} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-                    </LinearGradient>
-                  </Animated.View>
-                ) : (
-                  <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: today ? t.accent : t.border, borderStyle: today ? 'dashed' : 'solid' }} />
-                )}
-                <Text style={{ fontSize: 11, fontWeight: '700', color: today ? t.text : t.textFaint }}>{weekdayLetter(d.date)}</Text>
-              </View>
-            );
-          })}
-        </View>
+    <View style={{ gap: space.lg }}>
+      <View style={{ alignItems: 'center', gap: 2 }}>
+        <SmallCaps color={t.accent} center>
+          Your week of prayer
+        </SmallCaps>
+        <Text style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 36, color: t.text, textAlign: 'center' }}>
+          {s.current} {days} in a row
+        </Text>
+        <Text style={{ fontFamily: fonts.bodyItalic, fontSize: 16, color: t.textMuted, textAlign: 'center' }}>
+          {s.prayedToday
+            ? 'You’ve prayed today.'
+            : s.current > 0
+              ? 'Pray today to keep the candle lit.'
+              : s.best > 0
+                ? `Your best is ${s.best} days. Begin again today.`
+                : 'Pray once a day and light a candle.'}
+        </Text>
       </View>
-      {!s.prayedToday ? (
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.sm }}>
+        {s.lastSevenDays.map((d, i) => {
+          const today = i === s.lastSevenDays.length - 1;
+          return (
+            <View key={d.date} style={{ alignItems: 'center', gap: 6, width: 32 }}>
+              {d.prayed ? (
+                <Animated.View entering={today ? ZoomIn.springify() : undefined}>
+                  <Ionicons name="flame" size={24} color={t.gold} />
+                </Animated.View>
+              ) : (
+                <Ionicons name="flame-outline" size={24} color={today ? t.textMuted : t.border} />
+              )}
+              <View style={{ width: 2, height: 10, borderRadius: 1, backgroundColor: d.prayed ? t.gold : t.border, marginTop: -6 }} />
+              <Text style={{ fontSize: 11, fontWeight: '600', letterSpacing: 1, color: today ? t.text : t.textFaint }}>{weekdayLetter(d.date)}</Text>
+            </View>
+          );
+        })}
+      </View>
+      {showCheckIn && !s.prayedToday ? (
         <PressableScale
           onPress={() => {
             tap('success');
             checkIn.mutate();
           }}
           disabled={checkIn.isPending}
-          style={{ borderTopWidth: 1, borderTopColor: t.border, paddingVertical: space.md, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: space.sm }}>
-          <Ionicons name="hand-left-outline" size={17} color={t.primary} />
-          <Text style={{ color: t.primary, fontWeight: '700', fontSize: 15 }}>I prayed today</Text>
+          style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm }}>
+          <Ionicons name="hand-left-outline" size={17} color={t.accent} />
+          <Text style={{ color: t.accent, fontFamily: fonts.bodyItalic, fontSize: 17 }}>I prayed today</Text>
         </PressableScale>
       ) : null}
     </View>

@@ -51,7 +51,7 @@ export default function Reminders() {
             <Text style={{ fontFamily: fonts.display, fontSize: 24, color: t.text }}>Remind me each day</Text>
             <Body muted>{saved?.enabled ? `On, at ${formatTime(saved.hour, saved.minute)}` : 'Off'}</Body>
           </View>
-          <Switch value={settings.enabled} onValueChange={(enabled) => void save({ ...settings, enabled })} trackColor={{ true: t.primary, false: t.border }} />
+          <Switch value={settings.enabled} onValueChange={(enabled) => void save({ ...settings, enabled })} trackColor={{ true: t.accent, false: t.border }} />
         </View>
         {settings.enabled ? <TimePicker hour={settings.hour} minute={settings.minute} onChange={(hour, minute) => setSettings({ ...settings, hour, minute })} /> : null}
         {settings.enabled && changed ? <Button title={`Remind me at ${formatTime(settings.hour, settings.minute)}`} loading={busy} onPress={() => void save(settings)} /> : null}
