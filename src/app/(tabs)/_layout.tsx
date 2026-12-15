@@ -4,7 +4,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { useTheme } from '@/lib/theme';
 
 /**
- * The system tab bar: three places (Today, the Gospels and the prayer journal) and Ask in its own round button.
+ * The system tab bar: Today, the Gospels, the prayer journal and the prayer wall, and Ask in its own round button.
  * On iOS 26 and later it's Apple's Liquid Glass bar, which shrinks while you read. Older iOS gets the frosted bar,
  * and Android the Material one. Your own page opens from the button at the top of Today.
  */
@@ -38,6 +38,13 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon
           sf={{ default: 'hands.sparkles', selected: 'hands.sparkles.fill' }}
           src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="journal" />}
+        />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="wall">
+        <NativeTabs.Trigger.Label>Wall</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'person.2', selected: 'person.2.fill' }}
+          src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="people" />}
         />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="ask" role="search">

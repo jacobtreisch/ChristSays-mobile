@@ -50,3 +50,16 @@ export function greeting(name?: string | null): string {
   const first = name?.trim().split(/\s+/)[0];
   return first && first !== 'Friend' ? `${part}, ${first}` : part;
 }
+
+/** "just now", "5 minutes ago", "3 hours ago", "yesterday", "4 days ago", or a date: for when something was posted. */
+export function ago(iso: string): string {
+  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`;
+  if (minutes < 24 * 60) {
+    const h = Math.floor(minutes / 60);
+    return `${h} ${h === 1 ? 'hour' : 'hours'} ago`;
+  }
+  const r = relative(iso);
+  return r === 'Yesterday' || r.endsWith('ago') ? r.toLowerCase() : r;
+}

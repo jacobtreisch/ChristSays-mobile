@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
@@ -32,7 +33,7 @@ export function DailySaying({ daily, showDate }: { daily: Daily; showDate?: bool
           {p.reference}
         </SmallCaps>
       </View>
-      <PassageActions passage={p} />
+      <PassageActions passage={p} onShare={() => router.push({ pathname: '/share', params: { date: daily.date } })} />
     </View>
   );
 }

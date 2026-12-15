@@ -132,3 +132,25 @@ export interface SavedVerse {
   note: string | null;
   passage: Passage;
 }
+
+/** A prayer request on the prayer wall. authorName is the author's first name, or null when they posted anonymously. */
+export interface WallPost {
+  postId: string;
+  body: string;
+  authorName: string | null;
+  anonymous: boolean;
+  isMine: boolean;
+  prayingCount: number;
+  iPrayed: boolean;
+  createdAt: string;
+  /** Only ever true on your own posts: it was hidden after people reported it. */
+  hidden: boolean;
+}
+
+export interface Block {
+  blockId: string;
+  label: string;
+  createdAt: string;
+}
+
+export type ReportReason = 'spam' | 'offensive' | 'harassment' | 'not_a_prayer' | 'other';

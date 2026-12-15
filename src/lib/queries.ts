@@ -1,8 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import { api } from './api';
 import { localDate } from './dates';
-import type { AskResult, Book, Chapter, Daily, Prayer, PrayerCategory, SavedVerse, Stats, Topic } from './types';
+import type { AskResult, Block, Book, Chapter, Daily, Prayer, PrayerCategory, ReportReason, SavedVerse, Stats, Topic, WallPost } from './types';
 
 export const keys = {
   daily: (date: string) => ['daily', date] as const,
@@ -16,6 +16,8 @@ export const keys = {
   stats: ['stats'] as const,
   saved: ['saved'] as const,
   savedIds: ['saved', 'ids'] as const,
+  wall: (mine: boolean) => ['wall', mine ? 'mine' : 'all'] as const,
+  blocks: ['blocks'] as const,
 };
 
 // ===== The daily saying =====
@@ -181,6 +183,110 @@ export function useToggleSaved() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: keys.saved });
       qc.invalidateQueries({ queryKey: keys.stats });
+    },
+  });
+}
+
+// ===== The prayer wall =====
+
+const WALL_PAGE = 30;
+
+/** The wall, newest first, a page at a time. */
+export function useWall(mine: boolean) {
+  return useInfiniteQuery({
+    queryKey: keys.wall(mine),
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams();
+      if (pageParam) params.set('before', pageParam);
+      if (mine) params.set('mine', 'true');
+      return api<WallPost[]>(`/wall?${params}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => (last.length < WALL_PAGE ? undefined : last[last.length - 1].createdAt),
+  });
+}
+
+type WallPages = InfiniteData<WallPost[], string>;
+
+/** Swaps a post in every cached page of the wall (or drops it when `post` is null). */
+function useWallCache() {
+  const qc = useQueryClient();
+  return (postId: string, post: WallPost | null) => {
+    for (const mine of [false, true]) {
+      qc.setQueryData<WallPages>(keys.wall(mine), (data) =>
+        data
+          ? { ...data, pages: data.pages.map((page) => (post ? page.map((p) => (p.postId === postId ? post : p)) : page.filter((p) => p.postId !== postId))) }
+          : data,
+      );
+    }
+  };
+}
+
+export function useCreateWallPost() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { body: string; anonymous: boolean }) => api<WallPost>('/wall', { body: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['wall'] }),
+  });
+}
+
+/** "Praying" on a post, or taking it back. The count changes at once and goes back if the server says no. */
+export function usePraying() {
+  const qc = useQueryClient();
+  const swap = useWallCache();
+  return useMutation({
+    mutationFn: ({ post, praying }: { post: WallPost; praying: boolean }) =>
+      api<WallPost>(`/wall/${post.postId}/praying`, { method: praying ? 'POST' : 'DELETE' }),
+    onMutate: async ({ post, praying }) => {
+      await qc.cancelQueries({ queryKey: ['wall'] });
+      swap(post.postId, { ...post, iPrayed: praying, prayingCount: Math.max(0, post.prayingCount + (praying ? 1 : -1)) });
+      return { post };
+    },
+    onError: (_e, _v, ctx) => ctx && swap(ctx.post.postId, ctx.post),
+    onSuccess: (post) => swap(post.postId, post),
+  });
+}
+
+export function useDeleteWallPost() {
+  const swap = useWallCache();
+  return useMutation({
+    mutationFn: (postId: string) => api<void>(`/wall/${postId}`, { method: 'DELETE' }),
+    onSuccess: (_, postId) => swap(postId, null),
+  });
+}
+
+/** Reports a post. It disappears from your wall straight away. */
+export function useReportWallPost() {
+  const swap = useWallCache();
+  return useMutation({
+    mutationFn: ({ postId, reason }: { postId: string; reason: ReportReason }) => api<void>(`/wall/${postId}/report`, { body: { reason } }),
+    onSuccess: (_, { postId }) => swap(postId, null),
+  });
+}
+
+/** Blocks whoever wrote a post: their posts leave your wall, and yours leave theirs. */
+export function useBlockAuthor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (postId: string) => api<Block>(`/wall/${postId}/block`, { method: 'POST' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['wall'] });
+      qc.invalidateQueries({ queryKey: keys.blocks });
+    },
+  });
+}
+
+export function useBlocks() {
+  return useQuery({ queryKey: keys.blocks, queryFn: () => api<Block[]>('/me/blocks') });
+}
+
+export function useUnblock() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (blockId: string) => api<void>(`/me/blocks/${blockId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.blocks });
+      qc.invalidateQueries({ queryKey: ['wall'] });
     },
   });
 }

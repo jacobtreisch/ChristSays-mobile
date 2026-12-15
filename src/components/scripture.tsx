@@ -97,12 +97,12 @@ export function openChapter(p: { bookSlug: string; chapter: number; verseId?: nu
   router.push({ pathname: '/read/[book]/[chapter]', params: { book: p.bookSlug, chapter: String(p.chapter), verse: p.verseId ? String(p.verseId) : undefined } });
 }
 
-/** A floating Liquid Glass bar with Share, Save and Read the chapter. */
-export function PassageActions({ passage }: { passage: Passage }) {
+/** A floating Liquid Glass bar with Share, Save and Read the chapter. `onShare` replaces the plain text share. */
+export function PassageActions({ passage, onShare }: { passage: Passage; onShare?: () => void }) {
   const t = useTheme();
   return (
     <GlassSurface style={styles.bar} interactive>
-      <PressableScale onPress={() => sharePassage(passage)} haptic accessibilityRole="button" accessibilityLabel="Share" style={styles.action}>
+      <PressableScale onPress={onShare ?? (() => sharePassage(passage))} haptic accessibilityRole="button" accessibilityLabel="Share" style={styles.action}>
         <Ionicons name="share-outline" size={19} color={t.text} />
       </PressableScale>
       <View style={[styles.divider, { backgroundColor: t.border }]} />
