@@ -1,60 +1,61 @@
 import { Platform, useColorScheme, type ViewStyle } from 'react-native';
 
-// Parchment, ink, red letters and gold leaf. The hero gradient runs from night to the colour of a candlelit wine.
+/**
+ * Christ Says is set like a well-made Bible: ink on warm paper, olive for the few things you tap, a little gold for
+ * ornaments, and red kept for one thing only, the words of Jesus. Dark mode is the same book read by candlelight.
+ */
 const light = {
   dark: false,
-  background: '#F7F2E9',
-  surface: '#FFFCF6',
-  surfaceAlt: '#EFE6D6',
-  elevated: '#FFFFFF',
-  text: '#1B1712',
-  textMuted: '#6E6253',
-  textFaint: '#A39684',
-  border: '#E6DBC8',
-  primary: '#8C1C2B',
-  primaryText: '#FFFFFF',
-  /** The words of Jesus. */
-  red: '#A3192B',
-  accent: '#A8812F',
-  accentSoft: '#F3E8CF',
-  chip: '#F0E5D3',
-  chipText: '#5E2A22',
-  danger: '#B3261E',
-  success: '#2F6B45',
-  overlay: 'rgba(247,242,233,0.74)',
-  hero: ['#0E0A0C', '#2B1419', '#6E1F2A'] as readonly [string, string, string],
-  heroText: '#FBF4E6',
-  heroMuted: 'rgba(251,244,230,0.68)',
-  heroRed: '#F0A39A',
-  gold: '#E2C27A',
-  shadow: '#3D2414',
+  /** The page. */
+  background: '#F4EFE5',
+  /** A slightly lighter leaf, for panels set on the page. */
+  surface: '#FAF7F0',
+  surfaceAlt: '#EAE3D5',
+  elevated: '#FFFDF8',
+  text: '#1A1815',
+  textMuted: '#6A6257',
+  textFaint: '#A0978A',
+  /** Hairline rules between things. */
+  border: '#DCD3C3',
+  /** Ink: solid buttons are ink on paper, never a colour. */
+  primary: '#1A1815',
+  primaryText: '#FAF7F0',
+  /** The words of Jesus, and nothing else. */
+  red: '#AE1F2C',
+  /** Olive, for links, small labels and things that are on. */
+  accent: '#56653F',
+  accentSoft: '#E4E7D7',
+  /** Gold leaf, for ornaments and verse numbers. */
+  gold: '#A4834B',
+  chip: '#ECE5D7',
+  chipText: '#3B372F',
+  danger: '#A33A22',
+  success: '#56653F',
+  overlay: 'rgba(244,239,229,0.82)',
+  shadow: '#2B2216',
 };
 
 const dark: typeof light = {
   dark: true,
-  background: '#0D0A09',
-  surface: '#171310',
-  surfaceAlt: '#221C17',
-  elevated: '#1D1814',
-  text: '#F4EDE1',
-  textMuted: '#B6A894',
-  textFaint: '#7D7162',
-  border: '#2E2620',
-  primary: '#E07A7F',
-  primaryText: '#1A0D0E',
-  red: '#EE8A88',
-  accent: '#DDB866',
-  accentSoft: '#2E2516',
-  chip: '#261F19',
-  chipText: '#F1D9C9',
-  danger: '#F2B8B5',
-  success: '#86C99C',
-  overlay: 'rgba(13,10,9,0.74)',
-  hero: ['#070506', '#1E0E12', '#4E1620'],
-  heroText: '#FBF4E6',
-  heroMuted: 'rgba(251,244,230,0.66)',
-  heroRed: '#F2A7A0',
-  gold: '#E2C27A',
+  background: '#110F0C',
+  surface: '#1A1713',
+  surfaceAlt: '#25211B',
+  elevated: '#1F1B16',
+  text: '#EFE7D8',
+  textMuted: '#A99F8D',
+  textFaint: '#6F675B',
+  border: '#2F2A22',
+  primary: '#EFE7D8',
+  primaryText: '#110F0C',
+  red: '#E5726B',
+  accent: '#A8B78C',
+  accentSoft: '#262B1F',
+  gold: '#C9A86B',
+  chip: '#221E18',
+  chipText: '#E2D9C8',
+  danger: '#E79A84',
+  success: '#A8B78C',
+  overlay: 'rgba(17,15,12,0.82)',
   shadow: '#000000',
 };
 
@@ -64,36 +65,66 @@ export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
 }
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 };
+export type SkyName = 'dawn' | 'day' | 'dusk' | 'night';
 
-/** Cormorant Garamond, loaded in the root layout, for titles and Scripture. Body text stays in the system font. */
+/** Which light it is outside: the top of Today takes on the colour of the hour. */
+export function skyFor(hour: number): SkyName {
+  if (hour >= 5 && hour < 10) return 'dawn';
+  if (hour >= 10 && hour < 16) return 'day';
+  if (hour >= 16 && hour < 20) return 'dusk';
+  return 'night';
+}
+
+const skies: Record<SkyName, { light: [string, string]; dark: [string, string] }> = {
+  dawn: { light: ['#EED3C4', '#F3E3D6'], dark: ['#2B1F1D', '#1D1714'] },
+  day: { light: ['#ECDDB6', '#F2E8D2'], dark: ['#29231A', '#1C1813'] },
+  dusk: { light: ['#DCCAD3', '#EBDFDA'], dark: ['#241E2A', '#191519'] },
+  night: { light: ['#E3D6BD', '#EEE5D3'], dark: ['#171B27', '#131417'] },
+};
+
+/** A gradient from the hour's sky down into the page, so the top of the screen melts into the paper. */
+export function skyColors(t: Theme, name: SkyName): readonly [string, string, string] {
+  const [a, b] = t.dark ? skies[name].dark : skies[name].light;
+  return [a, b, t.background];
+}
+
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, page: 22 };
+/** Squarer than most apps: pages and plates, not bubbles. Buttons stay round. */
+export const radius = { sm: 4, md: 8, lg: 12, xl: 18, pill: 999 };
+
+/**
+ * Cormorant Garamond for titles and the large words of Jesus; EB Garamond, a book face, for reading;
+ * the system font only for small labels and controls. All loaded in the root layout.
+ */
 export const fonts = {
   display: 'CormorantGaramond_700Bold',
   displaySemi: 'CormorantGaramond_600SemiBold',
   scripture: 'CormorantGaramond_500Medium',
   scriptureItalic: 'CormorantGaramond_500Medium_Italic',
   italic: 'CormorantGaramond_400Regular_Italic',
+  body: 'EBGaramond_400Regular',
+  bodyItalic: 'EBGaramond_400Regular_Italic',
+  bodyMedium: 'EBGaramond_500Medium',
 };
 
-/** A soft lift for cards. */
+/** A very soft lift, only for things that float over the page (the glass bar, a raised button). */
 export function shadow(t: Theme, level: 1 | 2 | 3 = 1): ViewStyle {
-  const s = { 1: [2, 8, 0.07], 2: [6, 18, 0.11], 3: [14, 32, 0.18] }[level];
+  const s = { 1: [1, 4, 0.05], 2: [4, 14, 0.08], 3: [10, 28, 0.12] }[level];
   return Platform.select<ViewStyle>({
-    ios: { shadowColor: t.shadow, shadowOffset: { width: 0, height: s[0] }, shadowRadius: s[1], shadowOpacity: t.dark ? s[2] * 2.2 : s[2] },
-    default: { elevation: level * 3, shadowColor: t.shadow },
+    ios: { shadowColor: t.shadow, shadowOffset: { width: 0, height: s[0] }, shadowRadius: s[1], shadowOpacity: t.dark ? s[2] * 2.5 : s[2] },
+    default: { elevation: level * 2, shadowColor: t.shadow },
   })!;
 }
 
-/** A colour for each prayer category, used for the small dot and icon on a prayer. */
+/** Earthy colours for prayer categories, shown as a small dot beside the label. */
 export const categoryStyle: Record<string, { label: string; icon: string; color: string }> = {
-  family: { label: 'Family', icon: 'home-outline', color: '#B0485B' },
-  friends: { label: 'Friends', icon: 'people-outline', color: '#3E6F8A' },
-  health: { label: 'Health', icon: 'medkit-outline', color: '#4F8A5F' },
-  work: { label: 'Work', icon: 'briefcase-outline', color: '#8C6A33' },
-  guidance: { label: 'Guidance', icon: 'compass-outline', color: '#6B4C9A' },
-  gratitude: { label: 'Gratitude', icon: 'sunny-outline', color: '#C08A1E' },
-  faith: { label: 'Faith', icon: 'flame-outline', color: '#A3192B' },
-  world: { label: 'The world', icon: 'earth-outline', color: '#2F7A80' },
-  other: { label: 'Other', icon: 'ellipse-outline', color: '#7D7162' },
+  family: { label: 'Family', icon: 'home-outline', color: '#9A5B4B' },
+  friends: { label: 'Friends', icon: 'people-outline', color: '#4F6F7A' },
+  health: { label: 'Health', icon: 'medkit-outline', color: '#5D7A55' },
+  work: { label: 'Work', icon: 'briefcase-outline', color: '#8A6E45' },
+  guidance: { label: 'Guidance', icon: 'compass-outline', color: '#6A5C84' },
+  gratitude: { label: 'Gratitude', icon: 'sunny-outline', color: '#B08A3E' },
+  faith: { label: 'Faith', icon: 'flame-outline', color: '#7A4E3A' },
+  world: { label: 'The world', icon: 'earth-outline', color: '#3F7270' },
+  other: { label: 'Other', icon: 'ellipse-outline', color: '#857C6E' },
 };

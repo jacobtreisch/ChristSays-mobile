@@ -3,16 +3,17 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 
-import { HeroScreen } from '@/components/hero-screen';
 import { Reveal, Skeleton, tap } from '@/components/motion';
-import { CategoryIcon, prayedToday, when } from '@/components/prayer';
+import { Ornament, SmallCaps } from '@/components/ornament';
+import { Page } from '@/components/page';
+import { CategoryLabel, prayedToday, when } from '@/components/prayer';
 import { PrayerForm } from '@/components/prayer-form';
 import { PassageCard } from '@/components/scripture';
 import { LoadError } from '@/components/states';
 import { Body, Button, Card, ErrorText, Heading } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { useAnswered, useDeletePrayer, usePrayed, usePrayer, useUpdatePrayer } from '@/lib/queries';
-import { categoryStyle, fonts, radius, space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import type { Prayer, PrayerCategory } from '@/lib/types';
 
 export default function PrayerDetail() {
@@ -22,9 +23,9 @@ export default function PrayerDetail() {
 
   if (!prayer) {
     return (
-      <HeroScreen hero={<Skeleton width="80%" height={36} />}>
+      <Page tab={false} top={<Skeleton width="70%" height={36} style={{ alignSelf: 'center' }} />}>
         {error ? <LoadError error={error} onRetry={() => void refetch()} /> : <Skeleton width="100%" height={160} />}
-      </HeroScreen>
+      </Page>
     );
   }
   return editing ? <EditPrayer prayer={prayer} onDone={() => setEditing(false)} /> : <ViewPrayer prayer={prayer} onEdit={() => setEditing(true)} />;
@@ -39,7 +40,6 @@ function ViewPrayer({ prayer, onEdit }: { prayer: Prayer; onEdit: () => void }) 
   const [note, setNote] = useState('');
   const isAnswered = !!prayer.answeredAt;
   const done = prayedToday(prayer);
-  const c = categoryStyle[prayer.category] ?? categoryStyle.other;
   const failure = prayed.error ?? answered.error ?? remove.error;
 
   const confirmDelete = () =>
@@ -53,40 +53,38 @@ function ViewPrayer({ prayer, onEdit }: { prayer: Prayer; onEdit: () => void }) 
     ]);
 
   return (
-    <HeroScreen
-      hero={
-        <View style={{ gap: space.md }}>
-          <Stack.Screen options={{ headerRight: () => <Ionicons name="create-outline" size={22} color="#FFFFFF" onPress={onEdit} accessibilityLabel="Edit prayer" /> }} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <CategoryIcon category={prayer.category} size={30} />
-            <Text style={{ color: t.gold, fontSize: 12, fontWeight: '800', letterSpacing: 1.6 }}>{c.label.toUpperCase()}</Text>
-          </View>
-          <Text style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: 40, color: t.heroText }}>{prayer.title}</Text>
-          <Text style={{ color: t.heroMuted, fontSize: 14 }}>
+    <Page
+      tab={false}
+      top={
+        <View style={{ alignItems: 'center', gap: space.sm }}>
+          <Stack.Screen options={{ headerRight: () => <Ionicons name="create-outline" size={22} color={t.text} onPress={onEdit} accessibilityLabel="Edit prayer" /> }} />
+          <CategoryLabel category={prayer.category} />
+          <Text style={{ fontFamily: fonts.display, fontSize: 36, lineHeight: 40, color: t.text, textAlign: 'center' }}>{prayer.title}</Text>
+          <Text style={{ fontFamily: fonts.bodyItalic, color: t.textMuted, fontSize: 16, textAlign: 'center' }}>
             {isAnswered
               ? `Answered ${when(prayer.answeredAt!)}`
               : prayer.prayedCount > 0
                 ? `Prayed ${prayer.prayedCount} ${prayer.prayedCount === 1 ? 'time' : 'times'}, last ${when(prayer.lastPrayedAt!)}`
-                : `Added ${when(prayer.createdAt)}`}
+                : `Written ${when(prayer.createdAt)}`}
           </Text>
+          <Ornament width={100} style={{ marginTop: space.sm }} />
         </View>
       }>
-      <View style={{ height: space.sm }} />
       {isAnswered ? (
         <Reveal>
-          <View style={{ padding: space.xl, gap: space.sm, borderRadius: radius.lg, backgroundColor: t.accentSoft }}>
+          <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.lg, paddingHorizontal: space.xl, borderRadius: radius.sm, backgroundColor: t.accentSoft }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Ionicons name="sparkles" size={18} color={t.accent} />
-              <Text style={{ color: t.accent, fontSize: 12, fontWeight: '800', letterSpacing: 1.6 }}>ANSWERED</Text>
+              <Ionicons name="sparkles-outline" size={15} color={t.accent} />
+              <SmallCaps color={t.accent}>Answered</SmallCaps>
             </View>
-            <Text style={{ fontFamily: fonts.italic, fontSize: 21, lineHeight: 28, color: t.text }}>{prayer.answerNote || 'Thank you, Lord.'}</Text>
+            <Text style={{ fontFamily: fonts.italic, fontSize: 23, lineHeight: 30, color: t.text, textAlign: 'center' }}>{prayer.answerNote || 'Thank you, Lord.'}</Text>
           </View>
         </Reveal>
       ) : null}
 
       {prayer.details ? (
         <Reveal index={1}>
-          <Body style={{ fontSize: 17, lineHeight: 26 }}>{prayer.details}</Body>
+          <Body style={{ fontSize: 19, lineHeight: 30 }}>{prayer.details}</Body>
         </Reveal>
       ) : null}
 
@@ -119,7 +117,7 @@ function ViewPrayer({ prayer, onEdit }: { prayer: Prayer; onEdit: () => void }) 
                 multiline
                 maxLength={2000}
                 autoFocus
-                style={{ minHeight: 90, fontSize: 16, lineHeight: 23, color: t.text, textAlignVertical: 'top' }}
+                style={{ minHeight: 90, fontFamily: fonts.body, fontSize: 18, lineHeight: 26, color: t.text, textAlignVertical: 'top' }}
               />
               <Button
                 title="Mark answered"
@@ -149,20 +147,18 @@ function ViewPrayer({ prayer, onEdit }: { prayer: Prayer; onEdit: () => void }) 
 
       <ErrorText message={failure ? errorMessage(failure) : null} />
       <Button title="Delete prayer" variant="ghost" small onPress={confirmDelete} />
-    </HeroScreen>
+    </Page>
   );
 }
 
 function EditPrayer({ prayer, onDone }: { prayer: Prayer; onDone: () => void }) {
-  const t = useTheme();
   const update = useUpdatePrayer(prayer.prayerId);
   const [title, setTitle] = useState(prayer.title);
   const [details, setDetails] = useState(prayer.details ?? '');
   const [category, setCategory] = useState<PrayerCategory>(prayer.category);
   return (
-    <HeroScreen hero={<Text style={{ fontFamily: fonts.display, fontSize: 30, color: t.heroText }}>Edit prayer</Text>}>
+    <Page tab={false} title="Edit prayer">
       <Stack.Screen options={{ headerRight: () => null }} />
-      <View style={{ height: space.sm }} />
       <PrayerForm title={title} details={details} category={category} onTitle={setTitle} onDetails={setDetails} onCategory={setCategory} />
       <ErrorText message={update.error ? errorMessage(update.error) : null} />
       <Button
@@ -172,6 +168,6 @@ function EditPrayer({ prayer, onDone }: { prayer: Prayer; onDone: () => void }) 
         onPress={() => update.mutate({ title: title.trim(), details: details.trim(), category }, { onSuccess: onDone })}
       />
       <Button title="Cancel" variant="ghost" small onPress={onDone} />
-    </HeroScreen>
+    </Page>
   );
 }

@@ -41,8 +41,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-secure-store',
     'expo-apple-authentication',
-    ['expo-splash-screen', { backgroundColor: '#1A0F12', image: './assets/images/splash-icon.png', imageWidth: 96 }],
-    ['expo-notifications', { color: '#8C1C2B' }],
+    ['expo-splash-screen', { backgroundColor: '#F4EFE5', image: './assets/images/splash-icon.png', imageWidth: 96, dark: { backgroundColor: '#110F0C' } }],
+    ['expo-notifications', { color: '#AE1F2C' }],
     [
       'expo-widgets',
       {

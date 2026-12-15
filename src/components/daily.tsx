@@ -1,111 +1,92 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 import { longDate } from '@/lib/dates';
 import { useCheckIn, useStats } from '@/lib/queries';
-import { fonts, radius, shadow, space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import type { Daily } from '@/lib/types';
 
 import { PressableScale, tap } from './motion';
-import { RedLetters, SaveButton, openChapter, sharePassage } from './scripture';
+import { Ornament, SmallCaps } from './ornament';
+import { PassageActions, RedLetters } from './scripture';
 
-/** The day's saying on the dark gradient: the words of Jesus large and red, with save, share and context. */
-export function DailyHero({ daily, showDate }: { daily: Daily; showDate?: boolean }) {
+/**
+ * The day's saying, set like the opening of a chapter: its title in italics, the words of Jesus large and centred
+ * in red, the reference in small capitals, and a glass bar to share, save or read the chapter.
+ */
+export function DailySaying({ daily, showDate }: { daily: Daily; showDate?: boolean }) {
   const t = useTheme();
   const p = daily.passage;
+  const long = p.text.length > 240;
   return (
-    <View style={[{ borderRadius: radius.xl }, shadow(t, 3)]}>
-      <LinearGradient colors={t.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        {/* Soft candle glow and a gold rim: purely decorative. */}
-        <View style={[styles.glow, { right: -70, top: -60, backgroundColor: 'rgba(226,194,122,0.10)' }]} />
-        <View style={[styles.glow, { left: -90, bottom: -110, backgroundColor: 'rgba(240,163,154,0.08)' }]} />
-        <View style={[StyleSheet.absoluteFill, { borderRadius: radius.xl, borderWidth: 1, borderColor: 'rgba(226,194,122,0.22)' }]} pointerEvents="none" />
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <View style={{ width: 18, height: 1, backgroundColor: t.gold }} />
-          <Text style={{ color: t.gold, fontSize: 11, fontWeight: '800', letterSpacing: 2 }}>
-            {showDate ? longDate(daily.date).toUpperCase() : 'RED LETTER DAILY'}
-          </Text>
-        </View>
-        <Text style={{ fontFamily: fonts.italic, fontSize: 22, color: t.heroText, opacity: 0.92 }}>{daily.title}</Text>
-        <RedLetters verses={p.verses} size={p.text.length > 260 ? 22 : 26} onHero numbers={p.verses.length > 1} />
-        <Text style={{ fontFamily: fonts.displaySemi, fontSize: 18, color: t.gold, letterSpacing: 0.4 }}>{p.reference}</Text>
-
-        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
-          <HeroAction icon="share-outline" label="Share" onPress={() => sharePassage(p)} />
-          <HeroAction icon="book-outline" label="Context" onPress={() => openChapter(p)} />
-          <View style={[styles.action, { paddingHorizontal: 14 }]}>
-            <SaveButton passage={p} tint={t.heroRed} size={19} />
-          </View>
-        </View>
-      </LinearGradient>
+    <View style={{ alignItems: 'center', gap: space.lg }}>
+      <SmallCaps color={t.gold} center>
+        {showDate ? longDate(daily.date) : 'Red letter daily'}
+      </SmallCaps>
+      <Text style={{ fontFamily: fonts.italic, fontSize: 24, lineHeight: 28, color: t.textMuted, textAlign: 'center' }}>{daily.title}</Text>
+      <RedLetters verses={p.verses} size={long ? 24 : 30} center numbers={p.verses.length > 1} style={{ paddingHorizontal: space.xs }} />
+      <View style={{ alignItems: 'center', gap: space.sm }}>
+        <Ornament width={70} />
+        <SmallCaps color={t.text} size={12} center>
+          {p.reference}
+        </SmallCaps>
+      </View>
+      <PassageActions passage={p} />
     </View>
   );
 }
 
-function HeroAction({ icon, label, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void }) {
-  const t = useTheme();
-  return (
-    <PressableScale onPress={onPress} haptic style={styles.action} accessibilityRole="button">
-      <Ionicons name={icon} size={16} color={t.heroText} />
-      <Text style={{ color: t.heroText, fontSize: 13, fontWeight: '600' }}>{label}</Text>
-    </PressableScale>
-  );
-}
-
-/** The reflection and the one-line prayer, with "Amen" marking today as a day of prayer. */
+/** The reflection, set as a page of a book, then the day's prayer and an Amen that marks today as a day of prayer. */
 export function Reflection({ daily, canCheckIn = true }: { daily: Daily; canCheckIn?: boolean }) {
   const t = useTheme();
   const { data: stats } = useStats();
   const checkIn = useCheckIn();
   const prayed = stats?.streak.prayedToday ?? false;
+  const [first, ...rest] = daily.reflection.split(' ');
   return (
-    <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }, shadow(t, 1)]}>
-      <Text style={{ color: t.accent, fontSize: 11, fontWeight: '800', letterSpacing: 1.8 }}>REFLECTION</Text>
-      <Text style={{ fontSize: 16, lineHeight: 25, color: t.text }}>{daily.reflection}</Text>
-      <View style={{ height: 1, backgroundColor: t.border, marginVertical: space.xs }} />
-      <Text style={{ color: t.accent, fontSize: 11, fontWeight: '800', letterSpacing: 1.8 }}>PRAY</Text>
-      <Text style={{ fontFamily: fonts.italic, fontSize: 21, lineHeight: 28, color: t.text }}>{daily.prayer}</Text>
-      {canCheckIn ? (
-        <PressableScale
-          disabled={prayed || checkIn.isPending}
-          onPress={() => {
-            tap('success');
-            checkIn.mutate();
-          }}
-          style={{
-            alignSelf: 'flex-start',
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            marginTop: space.xs,
-            paddingVertical: 9,
-            paddingHorizontal: 16,
-            borderRadius: radius.pill,
-            backgroundColor: prayed ? t.accentSoft : t.chip,
-          }}>
-          <Ionicons name={prayed ? 'checkmark-circle' : 'hand-left-outline'} size={17} color={prayed ? t.accent : t.primary} />
-          <Text style={{ color: prayed ? t.accent : t.primary, fontWeight: '700' }}>{prayed ? 'Prayed today' : 'Amen'}</Text>
-        </PressableScale>
-      ) : null}
+    <View style={{ gap: space.xl }}>
+      <View style={{ gap: space.md }}>
+        <SmallCaps color={t.accent}>Reflection</SmallCaps>
+        <Text style={{ fontFamily: fonts.body, fontSize: 19, lineHeight: 30, color: t.text }}>
+          <Text style={{ fontFamily: fonts.bodyMedium, letterSpacing: 1.5 }}>{first.toUpperCase()}</Text> {rest.join(' ')}
+        </Text>
+      </View>
+
+      <View style={{ alignItems: 'center', gap: space.lg, paddingVertical: space.lg, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: t.surface }}>
+        <SmallCaps color={t.accent} center>
+          A prayer for today
+        </SmallCaps>
+        <Text style={{ fontFamily: fonts.italic, fontSize: 24, lineHeight: 31, color: t.text, textAlign: 'center' }}>{daily.prayer}</Text>
+        {canCheckIn ? (
+          prayed ? (
+            <Animated.View entering={ZoomIn.springify()} style={{ alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: t.accent }}>
+                <Ionicons name="checkmark" size={26} color={t.accent} />
+              </View>
+              <Animated.Text entering={FadeIn.delay(150)} style={{ fontFamily: fonts.bodyItalic, fontSize: 16, color: t.accent }}>
+                Amen. You prayed today.
+              </Animated.Text>
+            </Animated.View>
+          ) : (
+            <PressableScale
+              disabled={checkIn.isPending}
+              accessibilityRole="button"
+              accessibilityLabel="Amen, mark today as a day of prayer"
+              scaleTo={0.92}
+              onPress={() => {
+                tap('success');
+                checkIn.mutate();
+              }}
+              style={{ alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: t.primary }}>
+                <Ionicons name="hand-left-outline" size={24} color={t.primaryText} />
+              </View>
+              <Text style={{ fontFamily: fonts.displaySemi, fontSize: 20, color: t.text }}>Amen</Text>
+            </PressableScale>
+          )
+        ) : null}
+      </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  hero: { borderRadius: radius.xl, padding: space.xl, gap: space.md, overflow: 'hidden' },
-  glow: { position: 'absolute', width: 260, height: 260, borderRadius: 130 },
-  action: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  card: { borderRadius: radius.lg, padding: space.xl, gap: space.md, borderWidth: StyleSheet.hairlineWidth },
-});

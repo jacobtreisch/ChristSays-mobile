@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale, Skeleton, tap } from '@/components/motion';
+import { Ornament, SmallCaps } from '@/components/ornament';
 import { RedLetters, SaveButton, sharePassage } from '@/components/scripture';
 import { LoadError } from '@/components/states';
 import { GlassSurface } from '@/components/ui';
@@ -43,8 +44,11 @@ export default function ChapterReader() {
         {data ? (
           <>
             <View style={{ alignItems: 'center', gap: 2, marginBottom: space.sm }}>
-              <Text style={{ color: t.accent, fontSize: 11, fontWeight: '800', letterSpacing: 2 }}>{data.book.name.toUpperCase()}</Text>
+              <SmallCaps center color={t.gold}>
+                {data.book.name}
+              </SmallCaps>
               <Text style={{ fontFamily: fonts.display, fontSize: 64, lineHeight: 70, color: t.text }}>{data.chapter}</Text>
+              <Ornament width={90} />
             </View>
             <RedLetters
               verses={data.verses}
@@ -108,10 +112,10 @@ function ChapterButton({ label, icon, disabled, onPress, trailing }: { label: st
     <PressableScale
       onPress={onPress}
       disabled={disabled}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, opacity: disabled ? 0.35 : 1 }}>
-      {!trailing ? <Ionicons name={icon} size={16} color={t.primary} /> : null}
-      <Text style={{ color: t.primary, fontWeight: '600' }}>{label}</Text>
-      {trailing ? <Ionicons name={icon} size={16} color={t.primary} /> : null}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: t.border, opacity: disabled ? 0.35 : 1 }}>
+      {!trailing ? <Ionicons name={icon} size={16} color={t.text} /> : null}
+      <Text style={{ color: t.text, fontFamily: fonts.bodyItalic, fontSize: 17 }}>{label}</Text>
+      {trailing ? <Ionicons name={icon} size={16} color={t.text} /> : null}
     </PressableScale>
   );
 }

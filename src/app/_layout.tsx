@@ -6,6 +6,7 @@ import {
   CormorantGaramond_700Bold,
   useFonts,
 } from '@expo-google-fonts/cormorant-garamond';
+import { EBGaramond_400Regular, EBGaramond_400Regular_Italic, EBGaramond_500Medium } from '@expo-google-fonts/eb-garamond';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -15,20 +16,23 @@ import { useColorScheme } from 'react-native';
 
 import { ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { useTheme } from '@/lib/theme';
+import { fonts, useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 function Navigator() {
   const { ready, user } = useAuth();
   const t = useTheme();
-  // The serif faces for titles and Scripture. If they can't load, carry on with the system font rather than hang on the splash.
+  // Cormorant for titles and Scripture, EB Garamond for reading. If they can't load, carry on with the system font rather than hang on the splash.
   const [fontsLoaded, fontError] = useFonts({
     CormorantGaramond_400Regular_Italic,
     CormorantGaramond_500Medium,
     CormorantGaramond_500Medium_Italic,
     CormorantGaramond_600SemiBold,
     CormorantGaramond_700Bold,
+    EBGaramond_400Regular,
+    EBGaramond_400Regular_Italic,
+    EBGaramond_500Medium,
   });
   const show = ready && (fontsLoaded || !!fontError);
 
@@ -41,9 +45,9 @@ function Navigator() {
   return (
     <Stack
       screenOptions={{
-        headerTintColor: t.primary,
+        headerTintColor: t.text,
         headerStyle: { backgroundColor: t.background },
-        headerTitleStyle: { color: t.text },
+        headerTitleStyle: { color: t.text, fontFamily: fonts.displaySemi, fontSize: 20 },
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: t.background },
@@ -58,7 +62,8 @@ function Navigator() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="read/[book]/[chapter]" options={{ title: '' }} />
         <Stack.Screen name="read/[book]/index" options={{ title: '' }} />
-        <Stack.Screen name="prayer/[id]" options={{ title: '', headerTransparent: true, headerTintColor: '#FFFFFF' }} />
+        <Stack.Screen name="you" options={{ title: '' }} />
+        <Stack.Screen name="prayer/[id]" options={{ title: '' }} />
         <Stack.Screen name="prayer/new" options={{ title: 'New prayer', presentation: 'modal' }} />
         <Stack.Screen name="day/[date]" options={{ title: '' }} />
         <Stack.Screen name="saved" options={{ title: 'Saved verses' }} />
@@ -68,6 +73,14 @@ function Navigator() {
       </Stack.Protected>
     </Stack>
   );
+}
+
+/** The navigation theme, set to the app's paper and ink so no white flashes between screens. */
+function navTheme(dark: boolean) {
+  const base = dark ? DarkTheme : DefaultTheme;
+  return dark
+    ? { ...base, colors: { ...base.colors, background: '#110F0C', card: '#110F0C', text: '#EFE7D8', border: '#2F2A22', primary: '#A8B78C' } }
+    : { ...base, colors: { ...base.colors, background: '#F4EFE5', card: '#F4EFE5', text: '#1A1815', border: '#DCD3C3', primary: '#56653F' } };
 }
 
 export default function RootLayout() {
@@ -86,7 +99,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={navTheme(scheme === 'dark')}>
           <StatusBar style="auto" />
           <Navigator />
         </ThemeProvider>

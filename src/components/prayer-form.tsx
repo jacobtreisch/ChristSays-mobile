@@ -1,8 +1,9 @@
-import { Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { categoryStyle, fonts, radius, space, useTheme } from '@/lib/theme';
 import type { PrayerCategory } from '@/lib/types';
 
+import { SmallCaps } from './ornament';
 import { CATEGORIES } from './prayer';
 import { Chip, Row, type IconName } from './ui';
 
@@ -44,10 +45,10 @@ export function PrayerForm({
         placeholderTextColor={t.textFaint}
         multiline
         maxLength={4000}
-        style={{ minHeight: 120, fontSize: 16, lineHeight: 23, color: t.text, padding: space.md, borderRadius: radius.md, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, textAlignVertical: 'top' }}
+        style={{ minHeight: 140, fontFamily: fonts.body, fontSize: 18, lineHeight: 27, color: t.text, padding: space.lg, borderRadius: radius.md, backgroundColor: t.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: t.border, textAlignVertical: 'top' }}
       />
       <View style={{ gap: space.sm }}>
-        <Text style={{ color: t.textMuted, fontSize: 13, fontWeight: '600' }}>Category</Text>
+        <SmallCaps>Category</SmallCaps>
         <Row wrap>
           {CATEGORIES.map((c) => (
             <Chip key={c} label={categoryStyle[c].label} icon={categoryStyle[c].icon as IconName} selected={category === c} onPress={() => onCategory(c)} />

@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -23,12 +22,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fonts, radius, shadow, space, useTheme } from '@/lib/theme';
 
 import { PressableScale, tap } from './motion';
+import { Ornament, SmallCaps } from './ornament';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
+/** A plain page for pushed screens and forms. */
 export function Screen({ children, scroll = true, padded = true }: { children: ReactNode; scroll?: boolean; padded?: boolean }) {
   const t = useTheme();
-  const inner = <View style={[padded && { padding: space.lg }, { gap: space.lg }]}>{children}</View>;
+  const inner = <View style={[padded && { paddingHorizontal: space.page, paddingVertical: space.xl }, { gap: space.xl }]}>{children}</View>;
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: t.background }}>
       {scroll ? (
@@ -44,57 +45,60 @@ export function Screen({ children, scroll = true, padded = true }: { children: R
 
 // ===== Type =====
 
-/** Big serif page title. */
+/** The big centred serif title at the top of a page. */
 export function LargeTitle({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const t = useTheme();
-  return <Text style={[{ fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: t.text, letterSpacing: -0.3 }, style]}>{children}</Text>;
+  return <Text style={[{ fontFamily: fonts.display, fontSize: 38, lineHeight: 44, color: t.text, textAlign: 'center' }, style]}>{children}</Text>;
 }
 
 export function Title({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const t = useTheme();
-  return <Text style={[{ fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: t.text }, style]}>{children}</Text>;
+  return <Text style={[{ fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: t.text }, style]}>{children}</Text>;
 }
 
 export function Heading({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const t = useTheme();
-  return <Text style={[{ fontFamily: fonts.displaySemi, fontSize: 20, lineHeight: 26, color: t.text }, style]}>{children}</Text>;
+  return <Text style={[{ fontFamily: fonts.displaySemi, fontSize: 22, lineHeight: 27, color: t.text }, style]}>{children}</Text>;
 }
 
-/** Small spaced capitals above a title. */
+/** Small capitals above a title. */
 export function Eyebrow({ children, color }: { children: ReactNode; color?: string }) {
   const t = useTheme();
-  return <Text style={{ color: color ?? t.accent, fontSize: 12, fontWeight: '700', letterSpacing: 1.4, textTransform: 'uppercase' }}>{children}</Text>;
+  return <SmallCaps color={color ?? t.accent}>{children}</SmallCaps>;
 }
 
+/** Reading text, in the book face. */
 export function Body({ children, muted, style, numberOfLines }: { children: ReactNode; muted?: boolean; style?: StyleProp<TextStyle>; numberOfLines?: number }) {
   const t = useTheme();
   return (
-    <Text numberOfLines={numberOfLines} style={[{ fontSize: 15, lineHeight: 21, color: muted ? t.textMuted : t.text }, style]}>
+    <Text numberOfLines={numberOfLines} style={[{ fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: muted ? t.textMuted : t.text }, style]}>
       {children}
     </Text>
   );
 }
 
-/** A section title with an optional "See all"-style action on the right. */
+/** A section label in small capitals with a hairline running to the right, and an optional action. */
 export function SectionHeader({ title, subtitle, action, onAction }: { title: string; subtitle?: string; action?: string; onAction?: () => void }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Heading>{title}</Heading>
-        {subtitle ? <Text style={{ color: t.textMuted, fontSize: 13 }}>{subtitle}</Text> : null}
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <SmallCaps color={t.text}>{title}</SmallCaps>
+        <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />
+        {action && onAction ? (
+          <Pressable onPress={onAction} hitSlop={10}>
+            <Text style={{ color: t.accent, fontFamily: fonts.bodyItalic, fontSize: 16 }}>{action}</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {action && onAction ? (
-        <Pressable onPress={onAction} hitSlop={10}>
-          <Text style={{ color: t.primary, fontWeight: '600', fontSize: 14 }}>{action}</Text>
-        </Pressable>
-      ) : null}
+      {subtitle ? <Text style={{ fontFamily: fonts.bodyItalic, color: t.textMuted, fontSize: 15 }}>{subtitle}</Text> : null}
     </View>
   );
 }
 
 // ===== Controls =====
 
+/** Ink buttons: solid ink for the main action, a hairline outline for the rest. No colour, no gradient. */
 export function Button({
   title,
   onPress,
@@ -115,72 +119,60 @@ export function Button({
   small?: boolean;
 }) {
   const t = useTheme();
-  const fg = variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? t.danger : t.primary;
-  const content = loading ? (
-    <ActivityIndicator color={fg} />
-  ) : (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      {icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
-      <Text style={{ color: fg, fontSize: small ? 14 : 16, fontWeight: '600' }}>{title}</Text>
-    </View>
-  );
-  const height = small ? 38 : 50;
+  const solid = variant === 'primary';
+  const fg = solid ? t.primaryText : variant === 'danger' ? t.danger : t.text;
+  const height = small ? 40 : 52;
   return (
     <PressableScale
       accessibilityRole="button"
       onPress={onPress}
-      haptic={variant === 'primary'}
+      haptic={solid}
       disabled={disabled || loading}
-      style={[{ minHeight: height, borderRadius: radius.pill, opacity: disabled ? 0.5 : 1 }, variant === 'primary' && shadow(t, 2), style]}>
-      {variant === 'primary' ? (
-        <LinearGradient
-          colors={[t.hero[1], t.hero[2]]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ minHeight: height, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl }}>
-          {content}
-        </LinearGradient>
+      style={[
+        {
+          minHeight: height,
+          borderRadius: radius.pill,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: small ? space.lg : space.xl,
+          opacity: disabled ? 0.45 : 1,
+          backgroundColor: solid ? t.primary : 'transparent',
+          borderWidth: variant === 'secondary' || variant === 'danger' ? StyleSheet.hairlineWidth * 2 : 0,
+          borderColor: variant === 'danger' ? t.danger : t.text,
+        },
+        style,
+      ]}>
+      {loading ? (
+        <ActivityIndicator color={fg} />
       ) : (
-        <View
-          style={{
-            minHeight: height,
-            borderRadius: radius.pill,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: space.xl,
-            backgroundColor: variant === 'ghost' ? 'transparent' : t.surface,
-            borderWidth: variant === 'ghost' ? 0 : StyleSheet.hairlineWidth * 2,
-            borderColor: t.border,
-          }}>
-          {content}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          {icon ? <Ionicons name={icon} size={small ? 15 : 17} color={fg} /> : null}
+          <Text style={{ color: fg, fontSize: small ? 14 : 16, fontWeight: '600', letterSpacing: 0.3 }}>{title}</Text>
         </View>
       )}
     </PressableScale>
   );
 }
 
-/** A round icon button, for headers and toolbars. */
-export function IconButton({ icon, onPress, label, tint }: { icon: IconName; onPress: () => void; label: string; tint?: string }) {
+/** A round glass button, for the corners of a page. */
+export function IconButton({ icon, onPress, label, tint, children }: { icon?: IconName; onPress: () => void; label: string; tint?: string; children?: ReactNode }) {
   const t = useTheme();
   return (
-    <PressableScale
-      onPress={onPress}
-      haptic
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={8}
-      style={[{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface }, shadow(t, 1)]}>
-      <Ionicons name={icon} size={20} color={tint ?? t.text} />
+    <PressableScale onPress={onPress} haptic accessibilityRole="button" accessibilityLabel={label} hitSlop={8} scaleTo={0.9}>
+      <GlassSurface style={[{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }]} interactive>
+        {children ?? (icon ? <Ionicons name={icon} size={20} color={tint ?? t.text} /> : null)}
+      </GlassSurface>
     </PressableScale>
   );
 }
 
+/** A text field written on a line, like a form in a book: label in small capitals, words in the book face. */
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
   return (
-    <View style={{ gap: space.xs }}>
-      <Text style={{ color: t.textMuted, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+    <View style={{ gap: 2 }}>
+      <SmallCaps color={focused ? t.accent : t.textMuted}>{label}</SmallCaps>
       <TextInput
         placeholderTextColor={t.textFaint}
         {...props}
@@ -192,50 +184,34 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
           setFocused(false);
           props.onBlur?.(e);
         }}
-        style={[styles.input, { color: t.text, borderColor: focused ? t.primary : t.border, backgroundColor: t.surface }]}
+        style={[styles.input, { color: t.text, borderBottomColor: focused ? t.accent : t.border, fontFamily: fonts.body }]}
       />
     </View>
   );
 }
 
-/** A rounded search box with a magnifier and a clear button. */
+/** A search box on a line, with a clear button. */
 export function SearchField({ value, onChangeText, placeholder, autoFocus }: { value: string; onChangeText: (v: string) => void; placeholder: string; autoFocus?: boolean }) {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
   return (
-    <View
-      style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          minHeight: 48,
-          paddingHorizontal: space.md,
-          borderRadius: radius.lg,
-          backgroundColor: t.surface,
-          borderWidth: StyleSheet.hairlineWidth * 2,
-          borderColor: focused ? t.primary : t.border,
-        },
-        shadow(t, 1),
-      ]}>
-      <Ionicons name="search" size={18} color={focused ? t.primary : t.textMuted} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: focused ? t.accent : t.border }}>
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={t.textFaint}
-        autoCorrect={false}
-        autoCapitalize="none"
+        autoCorrect
         returnKeyType="search"
         autoFocus={autoFocus}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={{ flex: 1, color: t.text, fontSize: 16, paddingVertical: space.sm }}
+        style={{ flex: 1, color: t.text, fontFamily: fonts.scriptureItalic, fontSize: 26, paddingVertical: space.md }}
       />
       {value.length > 0 ? (
         <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)}>
           <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityLabel="Clear">
-            <Ionicons name="close-circle" size={18} color={t.textFaint} />
+            <Ionicons name="close" size={20} color={t.textFaint} />
           </Pressable>
         </Animated.View>
       ) : null}
@@ -243,6 +219,7 @@ export function SearchField({ value, onChangeText, placeholder, autoFocus }: { v
   );
 }
 
+/** An outlined choice in the book face. Filled with ink when it's on. */
 export function Chip({
   label,
   selected,
@@ -259,8 +236,7 @@ export function Chip({
   count?: number;
 }) {
   const t = useTheme();
-  const bg = selected ? (tone === 'blocked' ? t.danger : tone === 'gold' ? t.accent : t.primary) : tone === 'gold' ? t.accentSoft : t.chip;
-  const fg = selected ? t.primaryText : tone === 'gold' ? t.accent : t.chipText;
+  const fg = selected ? t.primaryText : tone === 'gold' ? t.gold : tone === 'blocked' ? t.danger : t.text;
   return (
     <PressableScale
       onPress={
@@ -272,39 +248,41 @@ export function Chip({
           : undefined
       }
       disabled={!onPress}
-      scaleTo={0.94}
+      scaleTo={0.95}
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={{ selected: !!selected }}
-      style={[styles.chip, { backgroundColor: bg }]}>
-      {icon ? <Ionicons name={icon} size={13} color={fg} /> : null}
-      <Text style={{ color: fg, fontSize: 13, fontWeight: '600' }}>{label}</Text>
-      {count !== undefined ? <Text style={{ color: fg, opacity: 0.7, fontSize: 12, fontWeight: '600' }}>{count}</Text> : null}
+      style={[styles.chip, { backgroundColor: selected ? t.primary : 'transparent', borderColor: selected ? t.primary : t.border }]}>
+      {icon ? <Ionicons name={icon} size={14} color={fg} /> : null}
+      <Text style={{ color: fg, fontFamily: fonts.body, fontSize: 16 }}>{label}</Text>
+      {count !== undefined ? <Text style={{ color: fg, opacity: 0.6, fontSize: 12, fontWeight: '600' }}>{count}</Text> : null}
     </PressableScale>
   );
 }
 
-/** A row of options where one is on, with a sliding highlight. */
+/** Two or three choices as words with a line under the one that's on, like the tabs of a ledger. */
 export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', padding: 4, borderRadius: radius.pill, backgroundColor: t.surfaceAlt }}>
+    <View style={{ flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }}>
       {options.map((o) => {
         const on = o.key === value;
         return (
           <Pressable
             key={o.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
             onPress={() => {
               if (!on) tap('select');
               onChange(o.key);
             }}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 34 }}>
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.md }}>
+            <Text style={{ color: on ? t.text : t.textMuted, fontFamily: on ? fonts.displaySemi : fonts.scripture, fontSize: 19 }}>{o.label}</Text>
             {on ? (
               <Animated.View
                 layout={LinearTransition.springify().damping(18)}
-                style={[StyleSheet.absoluteFill, { borderRadius: radius.pill, backgroundColor: t.surface }, shadow(t, 1)]}
+                style={{ position: 'absolute', bottom: -StyleSheet.hairlineWidth, left: '22%', right: '22%', height: 2, borderRadius: 1, backgroundColor: t.text }}
               />
             ) : null}
-            <Text style={{ color: on ? t.text : t.textMuted, fontWeight: on ? '700' : '600', fontSize: 13 }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -315,29 +293,25 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
 export function ErrorText({ message }: { message?: string | null }) {
   const t = useTheme();
   if (!message) return null;
-  return <Text style={{ color: t.danger, fontSize: 14 }}>{message}</Text>;
+  return <Text style={{ color: t.danger, fontFamily: fonts.body, fontSize: 16 }}>{message}</Text>;
 }
 
 export function Loading() {
   const t = useTheme();
   return (
     <View style={{ padding: space.xl, alignItems: 'center' }}>
-      <ActivityIndicator color={t.primary} />
+      <ActivityIndicator color={t.textMuted} />
     </View>
   );
 }
 
-export function Empty({ title, body, action, icon }: { title: string; body?: string; action?: ReactNode; icon?: IconName }) {
-  const t = useTheme();
+/** What a page says when there's nothing on it yet: a quiet ornament, a title and a line. */
+export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode; icon?: IconName }) {
   return (
-    <Animated.View entering={FadeIn.duration(300)} style={{ paddingVertical: space.xl, gap: space.sm, alignItems: 'center' }}>
-      {icon ? (
-        <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: t.chip, marginBottom: space.xs }}>
-          <Ionicons name={icon} size={28} color={t.primary} />
-        </View>
-      ) : null}
+    <Animated.View entering={FadeIn.duration(300)} style={{ paddingVertical: space.xl, gap: space.md, alignItems: 'center' }}>
+      <Ornament width={90} />
       <Heading style={{ textAlign: 'center' }}>{title}</Heading>
-      {body ? <Body muted style={{ textAlign: 'center', maxWidth: 300 }}>{body}</Body> : null}
+      {body ? <Body muted style={{ textAlign: 'center', maxWidth: 310 }}>{body}</Body> : null}
       {action ? <View style={{ marginTop: space.sm }}>{action}</View> : null}
     </Animated.View>
   );
@@ -347,21 +321,17 @@ export function Row({ children, wrap, style }: { children: ReactNode; wrap?: boo
   return <View style={[{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }, wrap && { flexWrap: 'wrap' }, style]}>{children}</View>;
 }
 
+/** A leaf of paper set on the page: a lighter tone and a hairline edge, no shadow. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   return (
-    <View
-      style={[
-        { backgroundColor: t.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: t.border },
-        shadow(t, 1),
-        style,
-      ]}>
+    <View style={[{ backgroundColor: t.surface, borderRadius: radius.md, padding: space.xl, gap: space.md, borderWidth: StyleSheet.hairlineWidth, borderColor: t.border }, style]}>
       {children}
     </View>
   );
 }
 
-/** A big number with a label under it. Tappable when given onPress, and highlighted when selected. */
+/** A big number with small capitals under it. */
 export function Stat({ value, label, onPress, selected }: { value: number | string; label: string; onPress?: () => void; selected?: boolean }) {
   const t = useTheme();
   return (
@@ -375,18 +345,9 @@ export function Stat({ value, label, onPress, selected }: { value: number | stri
           : undefined
       }
       disabled={!onPress}
-      style={{
-        flex: 1,
-        paddingVertical: space.md,
-        paddingHorizontal: space.sm,
-        borderRadius: radius.md,
-        alignItems: 'center',
-        backgroundColor: selected ? t.primary : 'transparent',
-      }}>
-      <Text style={{ fontFamily: fonts.display, fontSize: 24, color: selected ? t.primaryText : t.text }}>{value}</Text>
-      <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: selected ? t.primaryText : t.textMuted, marginTop: 2 }}>
-        {label}
-      </Text>
+      style={{ flex: 1, paddingVertical: space.sm, alignItems: 'center', gap: 2 }}>
+      <Text style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 44, color: selected ? t.accent : t.text }}>{value}</Text>
+      <SmallCaps size={10}>{label}</SmallCaps>
     </PressableScale>
   );
 }
@@ -395,11 +356,11 @@ export function Stat({ value, label, onPress, selected }: { value: number | stri
  * A frosted surface. Liquid Glass on iOS 26 and later, a blur on older iOS, and a solid tint on Android,
  * where blur is slow.
  */
-export function GlassSurface({ children, style, tint }: { children?: ReactNode; style?: StyleProp<ViewStyle>; tint?: string }) {
+export function GlassSurface({ children, style, tint, interactive }: { children?: ReactNode; style?: StyleProp<ViewStyle>; tint?: string; interactive?: boolean }) {
   const t = useTheme();
   if (Platform.OS === 'ios' && liquidGlass()) {
     return (
-      <GlassView style={style} glassEffectStyle="regular" tintColor={tint}>
+      <GlassView style={style} glassEffectStyle="regular" tintColor={tint} isInteractive={interactive}>
         {children}
       </GlassView>
     );
@@ -411,7 +372,7 @@ export function GlassSurface({ children, style, tint }: { children?: ReactNode; 
       </BlurView>
     );
   }
-  return <View style={[{ backgroundColor: t.overlay }, style]}>{children}</View>;
+  return <View style={[{ backgroundColor: t.overlay, borderWidth: StyleSheet.hairlineWidth, borderColor: t.border }, shadow(t, 1), style]}>{children}</View>;
 }
 
 let glassChecked: boolean | undefined;
@@ -427,6 +388,6 @@ function liquidGlass(): boolean {
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 50, borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: space.md, fontSize: 16 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 13, paddingVertical: 7, borderRadius: radius.pill },
+  input: { minHeight: 46, borderBottomWidth: 1.5, paddingVertical: space.sm, fontSize: 19 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 15, paddingVertical: 7, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth * 2 },
 });

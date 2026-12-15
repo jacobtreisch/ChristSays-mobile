@@ -1,21 +1,21 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
-import { HeroScreen } from '@/components/hero-screen';
 import { Reveal } from '@/components/motion';
+import { Cross, Ornament, SmallCaps } from '@/components/ornament';
+import { Page } from '@/components/page';
 import { TimePicker } from '@/components/time-picker';
 import { Body, Button, ErrorText } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { DEFAULT_REMINDER, saveReminder } from '@/lib/reminders';
-import { fonts, radius, shadow, space, useTheme } from '@/lib/theme';
+import { fonts, space, useTheme } from '@/lib/theme';
 import type { User } from '@/lib/types';
 
 const FEATURES = [
-  { icon: 'sunny-outline', title: 'Red Letter Daily', body: 'One saying of Jesus each morning, with a short reflection and a prayer. Add it to your home screen too.' },
-  { icon: 'chatbubble-ellipses-outline', title: 'Ask the Gospels', body: 'Write what’s on your heart, like worry or grief, and read what Jesus said about it.' },
-  { icon: 'flame-outline', title: 'Prayer journal', body: 'Keep the people and things you pray for. Mark prayers answered and keep a streak.' },
+  { numeral: 'I', title: 'Red Letter Daily', body: 'One saying of Jesus each morning, with a short reflection and a prayer. Add it to your home screen too.' },
+  { numeral: 'II', title: 'Ask the Gospels', body: 'Write what’s on your heart, like worry or grief, and read what Jesus said about it.' },
+  { numeral: 'III', title: 'Prayer journal', body: 'Keep the people and things you pray for. Mark prayers answered and keep a streak.' },
 ] as const;
 
 /** First run: what the app does, and an optional daily reminder. */
@@ -44,39 +44,41 @@ export default function Onboarding() {
   const name = user?.displayName?.split(' ')[0];
 
   return (
-    <HeroScreen
-      overlap={space.xl}
-      hero={
-        <View style={{ gap: space.md, paddingBottom: space.lg }}>
-          <Text style={{ color: t.gold, fontSize: 12, fontWeight: '800', letterSpacing: 2.4 }}>WELCOME{name ? `, ${name.toUpperCase()}` : ''}</Text>
-          <Text style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 46, color: t.heroText }}>Hear Him first, every day.</Text>
-          <Text style={{ fontFamily: fonts.scriptureItalic, fontSize: 21, lineHeight: 28, color: t.heroRed }}>
+    <Page
+      sky
+      top={
+        <View style={{ alignItems: 'center', gap: space.md, paddingTop: space.xl }}>
+          <Cross size={26} />
+          <SmallCaps center>{name ? `Welcome, ${name}` : 'Welcome'}</SmallCaps>
+          <Text style={{ fontFamily: fonts.display, fontSize: 44, lineHeight: 48, color: t.text, textAlign: 'center' }}>Hear Him first, every day.</Text>
+          <Ornament width={110} />
+          <Text style={{ fontFamily: fonts.scriptureItalic, fontSize: 23, lineHeight: 30, color: t.red, textAlign: 'center', maxWidth: 320 }}>
             “My sheep hear my voice, and I know them, and they follow me.”
           </Text>
-          <Text style={{ fontFamily: fonts.displaySemi, fontSize: 15, color: t.gold }}>John 10:27</Text>
+          <SmallCaps center color={t.gold}>
+            John 10:27
+          </SmallCaps>
         </View>
       }>
-      <View style={[{ borderRadius: radius.xl, backgroundColor: t.elevated, borderWidth: 1, borderColor: t.border, padding: space.xl, gap: space.xl }, shadow(t, 2)]}>
+      <View style={{ gap: space.xl }}>
         {FEATURES.map((f, i) => (
-          <Reveal key={f.title} index={i} style={{ flexDirection: 'row', gap: space.md }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.chip }}>
-              <Ionicons name={f.icon} size={22} color={t.primary} />
-            </View>
+          <Reveal key={f.title} index={i} style={{ flexDirection: 'row', gap: space.lg }}>
+            <Text style={{ width: 40, textAlign: 'center', fontFamily: fonts.displaySemi, fontSize: 26, lineHeight: 30, color: t.gold }}>{f.numeral}</Text>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: fonts.display, fontSize: 22, color: t.text }}>{f.title}</Text>
+              <Text style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: t.text }}>{f.title}</Text>
               <Body muted>{f.body}</Body>
             </View>
           </Reveal>
         ))}
       </View>
 
-      <Reveal index={3} style={[{ borderRadius: radius.xl, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, padding: space.xl, gap: space.lg }, shadow(t, 1)]}>
+      <Reveal index={3} style={{ gap: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border, paddingTop: space.xl }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: fonts.display, fontSize: 22, color: t.text }}>A daily reminder</Text>
+            <Text style={{ fontFamily: fonts.display, fontSize: 24, color: t.text }}>A daily reminder</Text>
             <Body muted>A gentle nudge when today’s saying is ready. You can change it any time.</Body>
           </View>
-          <Switch value={remind} onValueChange={setRemind} trackColor={{ true: t.primary, false: t.border }} />
+          <Switch value={remind} onValueChange={setRemind} trackColor={{ true: t.accent, false: t.border }} />
         </View>
         {remind ? (
           <TimePicker
@@ -90,9 +92,13 @@ export default function Onboarding() {
         ) : null}
       </Reveal>
 
-      <ErrorText message={error} />
-      <Button title="Begin" icon="arrow-forward" loading={busy} onPress={begin} />
-      <Text style={{ textAlign: 'center', color: t.textFaint, fontSize: 12 }}>Free, with no ads. Scripture from the World English Bible, which is in the public domain.</Text>
-    </HeroScreen>
+      <View style={{ gap: space.md }}>
+        <ErrorText message={error} />
+        <Button title="Begin" icon="arrow-forward" loading={busy} onPress={begin} />
+        <Text style={{ textAlign: 'center', color: t.textFaint, fontFamily: fonts.bodyItalic, fontSize: 14 }}>
+          Free, with no ads. Scripture from the World English Bible, which is in the public domain.
+        </Text>
+      </View>
+    </Page>
   );
 }

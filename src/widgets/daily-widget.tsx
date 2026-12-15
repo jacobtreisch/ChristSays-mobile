@@ -1,5 +1,5 @@
 import { Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { containerBackground, font, foregroundStyle, lineLimit, minimumScaleFactor, padding, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { containerBackground, font, foregroundStyle, italic, kerning, lineLimit, minimumScaleFactor, padding, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export type DailyWidgetProps = {
@@ -19,29 +19,35 @@ const DailySayingWidget = (props: DailyWidgetProps, env: WidgetEnvironment) => {
   const large = env.widgetFamily === 'systemLarge';
   const words = props.words || 'Come to me, all you who labor and are heavily burdened, and I will give you rest.';
   const reference = props.reference || 'Matthew 11:28';
+  // Like the app: ink on warm paper, red for His words; by candlelight in dark mode.
+  const dark = env.colorScheme === 'dark';
+  const paper = dark ? '#110F0C' : '#F4EFE5';
+  const ink = dark ? '#EFE7D8' : '#1A1815';
+  const red = dark ? '#E5726B' : '#AE1F2C';
+  const gold = dark ? '#C9A86B' : '#A4834B';
   return (
     <VStack
       alignment="leading"
       spacing={small ? 6 : 10}
       modifiers={[
         padding({ all: small ? 2 : 6 }),
-        containerBackground({ type: 'linearGradient', colors: ['#120C0E', '#3A151C', '#6E1F2A'], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } }, 'widget'),
+        containerBackground(paper, 'widget'),
         widgetURL('christsays://'),
       ]}>
-      <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle('#E2C27A')]}>
+      <Text modifiers={[font({ size: 10, weight: 'semibold' }), kerning(1.6), foregroundStyle(gold)]}>
         {small ? 'TODAY' : `RED LETTER DAILY · ${props.title.toUpperCase()}`}
       </Text>
       <Text
         modifiers={[
-          font({ size: small ? 15 : large ? 22 : 17, design: 'serif', weight: 'medium' }),
-          foregroundStyle('#F4B1A8'),
+          font({ size: small ? 15 : large ? 22 : 17, design: 'serif', weight: 'medium' }), italic(),
+          foregroundStyle(red),
           lineLimit(small ? 5 : large ? 12 : 4),
           minimumScaleFactor(0.7),
         ]}>
         {`“${words.replace(/^[“"]+|[”"]+$/g, '')}”`}
       </Text>
       <Spacer />
-      <Text modifiers={[font({ size: 12, weight: 'semibold', design: 'serif' }), foregroundStyle('#FBF4E6')]}>{reference}</Text>
+      <Text modifiers={[font({ size: 12, weight: 'semibold', design: 'serif' }), foregroundStyle(ink)]}>{reference}</Text>
     </VStack>
   );
 };
