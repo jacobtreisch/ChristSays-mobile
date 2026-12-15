@@ -61,6 +61,9 @@ const dark: typeof light = {
 
 export type Theme = typeof light;
 
+/** Both palettes, for things drawn the same whatever the phone's mode (the share card). */
+export const palettes = { light, dark };
+
 export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
 }

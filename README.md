@@ -7,13 +7,15 @@ This is a first testable version for your own phone, not a store build. It's fre
 
 ## What's in it
 
-- **Sign in** (same as Trope Shelf): Sign in with Apple, Google, or email and password with a 6-digit reset code by email.
+- **Sign in:** Sign in with Apple, Google, or email and password with a 6-digit reset code by email.
 - **First run:** what the app does, and an optional daily reminder time.
-- **Today:** the day's saying of Jesus in red letters on a dark hero, a short reflection and a one-line prayer, an "Amen" that counts the day toward your prayer streak, your streak, and the rest of this week's sayings.
+- **Today:** the day's saying of Jesus in red letters under a sky that follows the time of day, a short reflection and a one-line prayer, an "Amen" that counts the day toward your prayer streak, your streak, and the rest of this week's sayings.
 - **Ask:** type what's on your heart ("I'm worried about money") or pick one of 22 topics, and read what Jesus said. It's a Postgres full-text search of the red letters plus a hand-picked list per topic. No AI writes the answer.
-- **Prayers:** your prayer journal. Add a prayer with a category, tap the hand each day you pray for it, mark it answered with a note, and keep a streak.
+- **Share card:** the Share button on the day's saying makes a 4 by 5 image of it (paper or candlelight) to post or text.
+- **Prayer wall:** people ask for prayer with their first name or anonymously, and others tap "Praying". No comments. Every post has Report and Block, people you've blocked are listed on your page, and the first post shows the wall's rules.
+- **Journal:** your prayer journal. Add a prayer with a category, tap the hand each day you pray for it, mark it answered with a note, and keep a streak.
 - **Gospels:** Matthew, Mark, Luke and John up front, and the whole World English Bible below. Tap a verse to share it, save it or pray about it.
-- **You:** streak and stats, saved verses, the daily reminder, About (Bible source and credits), your name, sign out, delete account.
+- **You** (the round button on Today): streak and stats, saved verses, people you've blocked, the daily reminder, About (Bible source and credits), your name, sign out, delete account.
 - **Home-screen widget (iPhone):** "Red Letter Daily" in small, medium and large sizes. The app gives it today's and tomorrow's saying, so it turns over at midnight.
 - **Reminders:** local notifications set on the phone. No push server, no extra accounts.
 
@@ -85,4 +87,6 @@ npx expo lint
 
 - Use your own icon and splash if you want something other than the gold cross in `assets/images`.
 - Add a privacy policy page (the stores ask for one): what's stored is the account email, name, prayers, saved verses and prayer days.
-- Read over the 72 reflections in the API's `daily-sayings.json`.
+- Read over the reflections in the API's `daily-sayings.json`.
+- Set `App__ModerationEmail` on the API and check reported prayer wall posts within a day (Apple asks for this). The API README says how.
+- The share card uses `react-native-view-shot` and `expo-sharing`, so make a new development build after pulling this (both work in Expo Go already).

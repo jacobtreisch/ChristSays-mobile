@@ -70,6 +70,10 @@ function Navigator() {
         <Stack.Screen name="reminders" options={{ title: 'Daily reminder' }} />
         <Stack.Screen name="about" options={{ title: 'About' }} />
         <Stack.Screen name="edit-profile" options={{ title: 'Your name', presentation: 'modal' }} />
+        <Stack.Screen name="wall/new" options={{ title: 'Ask for prayer', presentation: 'modal' }} />
+        <Stack.Screen name="wall/report" options={{ title: 'Report', presentation: 'formSheet', sheetAllowedDetents: [0.62, 1], sheetGrabberVisible: true }} />
+        <Stack.Screen name="blocked" options={{ title: 'Blocked' }} />
+        <Stack.Screen name="share" options={{ title: 'Share', presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );

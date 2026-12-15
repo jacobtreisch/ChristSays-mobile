@@ -116,6 +116,7 @@ export default function You() {
             detail={reminder ? (reminder.enabled ? formatTime(reminder.hour, reminder.minute) : 'Off') : undefined}
             onPress={() => router.push('/reminders')}
           />
+          <MenuRow icon="hand-left-outline" label="Blocked on the prayer wall" onPress={() => router.push('/blocked')} />
           <MenuRow icon="flame-outline" label="Longest run of prayer" detail={s ? `${s.streak.best} ${s.streak.best === 1 ? 'day' : 'days'}` : undefined} last />
         </Group>
       </Reveal>
