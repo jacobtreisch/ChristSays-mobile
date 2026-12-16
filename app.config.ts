@@ -79,6 +79,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Google sign-in needs its iOS URL scheme at build time, so it's only added once you've set one up.
     ...(googleIosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme: googleIosUrlScheme }] as [string, unknown]] : []),
   ],
+  // Over-the-air updates (EAS Update). A JS-only change reaches TestFlight and store builds without a new build;
+  // anything that changes native code gets a new runtime version and needs a new build.
+  runtimeVersion: { policy: 'fingerprint' },
+  ...(easProjectId ? { updates: { url: `https://u.expo.dev/${easProjectId}` } } : {}),
   experiments: { typedRoutes: true, reactCompiler: true },
   extra: {
     ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),

@@ -1,0 +1,15 @@
+# Every push to main (a merged pull request) publishes the app's JavaScript as an over-the-air update
+# to the "production" channel. Installed TestFlight builds with the same runtime version pick it up on
+# their next launch. It doesn't use a build.
+name: Update on merge
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  update:
+    name: Publish update
+    type: update
+    params:
+      branch: production

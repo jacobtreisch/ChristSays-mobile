@@ -96,6 +96,30 @@ app at `https://api.christsays.com`. Only your Apple and Expo sign-ins are neede
 4. `npx eas-cli@latest submit -p ios --latest` uploads the build.
 5. In App Store Connect, TestFlight, add yourself to an internal testing group, then install with the TestFlight app.
 
+## Build pipelines (EAS Workflows)
+
+Two workflows live in `.eas/workflows`:
+
+- `testflight.yml` builds the iOS app in the cloud and sends it to TestFlight. It only runs when you start it, so
+  it never uses up the free plan's builds on its own:
+  `npx eas-cli@latest workflow:run .eas/workflows/testflight.yml`
+- `update-on-merge.yml` runs on every push to `main` and publishes the JavaScript as an over-the-air update to the
+  `production` channel. TestFlight builds pick it up on their next launch. Changes to native code (a new
+  package with native code, permissions, the widget) still need a new build.
+
+One-time setup:
+
+1. Do steps 1 to 3 of the TestFlight list above (the project id makes both workflows and updates work).
+2. `npx eas-cli@latest credentials -p ios`, pick **production**, and let it set up the build credentials and an
+   **App Store Connect API key** for submissions. The key stays in EAS; it never goes in this repo.
+3. In App Store Connect, App Information, copy the app's **Apple ID** (a number) into `eas.json` as
+   `"ascAppId"` under `submit.production.ios`.
+4. On expo.dev, open the project, then GitHub, and connect `jacobtreisch/ChristSays-mobile` so merges to `main`
+   start the update workflow.
+
+Don't run `eas update` from your own machine with a `.env` that points at localhost; the update would send every
+TestFlight copy to your laptop.
+
 `.env` isn't uploaded to EAS, so Google sign-in stays hidden in these builds until its `EXPO_PUBLIC_GOOGLE_*`
 values are added as EAS environment variables.
 
