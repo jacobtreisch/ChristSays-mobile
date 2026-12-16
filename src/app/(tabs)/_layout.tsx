@@ -1,7 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect } from 'react';
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { useStats } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
+import { syncPrayerWidget } from '@/widgets/sync';
 
 /**
  * The system tab bar: Today, the Gospels, the prayer journal and the prayer wall, and Ask in its own round button.
@@ -10,6 +13,11 @@ import { useTheme } from '@/lib/theme';
  */
 export default function TabsLayout() {
   const t = useTheme();
+  // Keeps the prayer journal widget current: the numbers refresh whenever a prayer changes.
+  const stats = useStats();
+  useEffect(() => {
+    if (stats.data) void syncPrayerWidget(stats.data);
+  }, [stats.data]);
   return (
     <NativeTabs
       tintColor={t.text}

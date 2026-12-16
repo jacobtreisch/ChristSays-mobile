@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { syncPrayerWidget } from '@/widgets/sync';
+
 import { api, setSignedOutHandler } from './api';
 import { cancelReminders } from './reminders';
 import { signOutOfGoogle } from './social';
@@ -78,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (tokens) await api('/auth/logout', { body: { refreshToken: tokens.refreshToken }, auth: false }).catch(() => undefined);
         await signOutOfGoogle();
         await cancelReminders();
+        await syncPrayerWidget(null);
         await saveTokens(null);
         clear();
       },

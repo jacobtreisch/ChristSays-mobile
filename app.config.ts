@@ -69,8 +69,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           {
             name: 'DailySaying',
             displayName: 'Red Letter Daily',
-            description: 'Today’s saying of Jesus, in red letters.',
-            supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge'],
+            description: 'Today’s saying of Jesus, in red letters. The large size adds the day’s reflection.',
+            supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryInline', 'accessoryRectangular'],
+          },
+          {
+            name: 'PrayerJournal',
+            displayName: 'Prayer Journal',
+            description: 'Your prayer streak, and how many prayers are open and answered.',
+            supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular', 'accessoryRectangular'],
           },
         ],
       },
