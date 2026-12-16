@@ -83,10 +83,27 @@ npx tsc --noEmit
 npx expo lint
 ```
 
+## TestFlight (App Store Connect)
+
+The `production` profile in `eas.json` builds for the App Store, bumps the build number by itself and points the
+app at `https://api.christsays.com`. Only your Apple and Expo sign-ins are needed; nothing secret lives in this repo.
+
+1. `npx eas-cli@latest login`, then `npx eas-cli@latest init`. Paste the project id it prints into `easProjectId`
+   at the top of `app.config.ts` and commit it.
+2. `npx eas-cli@latest build -p ios --profile production`. Sign in to Apple when it asks and let EAS create the
+   certificates, register `com.christsays` and `com.christsays.ExpoWidgetsTarget`, and add the App Group.
+3. In App Store Connect, add a new app (bundle id `com.christsays`, SKU `christsays`) if EAS didn't make it.
+4. `npx eas-cli@latest submit -p ios --latest` uploads the build.
+5. In App Store Connect, TestFlight, add yourself to an internal testing group, then install with the TestFlight app.
+
+`.env` isn't uploaded to EAS, so Google sign-in stays hidden in these builds until its `EXPO_PUBLIC_GOOGLE_*`
+values are added as EAS environment variables.
+
 ## Before a store release
 
 - Use your own icon and splash if you want something other than the gold cross in `assets/images`.
-- Add a privacy policy page (the stores ask for one): what's stored is the account email, name, prayers, saved verses and prayer days.
+- Add a privacy policy page (the stores ask for one): what's stored is the account email, name, prayers, saved verses, prayer days and prayer wall posts.
+- Add terms of use that forbid objectionable posts on the prayer wall (Apple's rule for apps with user posts), and link both pages from the About screen.
 - Read over the reflections in the API's `daily-sayings.json`.
 - Set `App__ModerationEmail` on the API and check reported prayer wall posts within a day (Apple asks for this). The API README says how.
 - The share card uses `react-native-view-shot` and `expo-sharing`, so make a new development build after pulling this (both work in Expo Go already).
