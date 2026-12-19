@@ -9,6 +9,9 @@ const googleIosUrlScheme = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
 // This is for testing only: a store release talks to https://api.christsays.com.
 const allowHttp = apiUrl.startsWith('http://');
 
+// Your EAS project id. `npx eas-cli@latest init` prints it but can't write into a .ts file, so paste it here once.
+const easProjectId = '';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Christ Says',
@@ -24,7 +27,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     usesAppleSignIn: true,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      // The share sheet offers "Save Image" for share cards; iOS closes the app without this line.
+      NSPhotoLibraryAddUsageDescription: 'Christ Says saves the share card image to your photos when you ask it to.',
       ...(allowHttp ? { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } : {}),
+    },
+    // Apple asks every app to say why it uses these system APIs (React Native and Expo use them).
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
+      ],
     },
   },
   android: {
@@ -47,12 +62,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-widgets',
       {
         // The widget and the app share today's saying through the App Group group.com.christsays.
+        // EAS registers both ids and the App Group when it makes the iOS credentials.
+        bundleIdentifier: 'com.christsays.ExpoWidgetsTarget',
+        groupIdentifier: 'group.com.christsays',
         widgets: [
           {
             name: 'DailySaying',
             displayName: 'Red Letter Daily',
-            description: 'Today’s saying of Jesus, in red letters.',
-            supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge'],
+            description: 'Today’s saying of Jesus, in red letters. The large size adds the day’s reflection.',
+            supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryInline', 'accessoryRectangular'],
+          },
+          {
+            name: 'PrayerJournal',
+            displayName: 'Prayer Journal',
+            description: 'Your prayer streak, and how many prayers are open and answered.',
+            supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular', 'accessoryRectangular'],
           },
         ],
       },
@@ -61,8 +85,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Google sign-in needs its iOS URL scheme at build time, so it's only added once you've set one up.
     ...(googleIosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme: googleIosUrlScheme }] as [string, unknown]] : []),
   ],
+  // Over-the-air updates (EAS Update). A JS-only change reaches TestFlight and store builds without a new build;
+  // anything that changes native code gets a new runtime version and needs a new build.
+  runtimeVersion: { policy: 'fingerprint' },
+  ...(easProjectId ? { updates: { url: `https://u.expo.dev/${easProjectId}` } } : {}),
   experiments: { typedRoutes: true, reactCompiler: true },
   extra: {
+    ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
     apiUrl,
     googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
     googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',

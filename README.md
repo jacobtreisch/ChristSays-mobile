@@ -83,10 +83,51 @@ npx tsc --noEmit
 npx expo lint
 ```
 
+## TestFlight (App Store Connect)
+
+The `production` profile in `eas.json` builds for the App Store, bumps the build number by itself and points the
+app at `https://api.christsays.com`. Only your Apple and Expo sign-ins are needed; nothing secret lives in this repo.
+
+1. `npx eas-cli@latest login`, then `npx eas-cli@latest init`. Paste the project id it prints into `easProjectId`
+   at the top of `app.config.ts` and commit it.
+2. `npx eas-cli@latest build -p ios --profile production`. Sign in to Apple when it asks and let EAS create the
+   certificates, register `com.christsays` and `com.christsays.ExpoWidgetsTarget`, and add the App Group.
+3. In App Store Connect, add a new app (bundle id `com.christsays`, SKU `christsays`) if EAS didn't make it.
+4. `npx eas-cli@latest submit -p ios --latest` uploads the build.
+5. In App Store Connect, TestFlight, add yourself to an internal testing group, then install with the TestFlight app.
+
+## Build pipelines (EAS Workflows)
+
+Two workflows live in `.eas/workflows`:
+
+- `testflight.yml` builds the iOS app in the cloud and sends it to TestFlight. It only runs when you start it, so
+  it never uses up the free plan's builds on its own:
+  `npx eas-cli@latest workflow:run .eas/workflows/testflight.yml`
+- `update-on-merge.yml` runs on every push to `main` and publishes the JavaScript as an over-the-air update to the
+  `production` channel. TestFlight builds pick it up on their next launch. Changes to native code (a new
+  package with native code, permissions, the widget) still need a new build.
+
+One-time setup:
+
+1. Do steps 1 to 3 of the TestFlight list above (the project id makes both workflows and updates work).
+2. `npx eas-cli@latest credentials -p ios`, pick **production**, and let it set up the build credentials and an
+   **App Store Connect API key** for submissions. The key stays in EAS; it never goes in this repo.
+3. In App Store Connect, App Information, copy the app's **Apple ID** (a number) into `eas.json` as
+   `"ascAppId"` under `submit.production.ios`.
+4. On expo.dev, open the project, then GitHub, and connect `jacobtreisch/ChristSays-mobile` so merges to `main`
+   start the update workflow.
+
+Don't run `eas update` from your own machine with a `.env` that points at localhost; the update would send every
+TestFlight copy to your laptop.
+
+`.env` isn't uploaded to EAS, so Google sign-in stays hidden in these builds until its `EXPO_PUBLIC_GOOGLE_*`
+values are added as EAS environment variables.
+
 ## Before a store release
 
 - Use your own icon and splash if you want something other than the gold cross in `assets/images`.
-- Add a privacy policy page (the stores ask for one): what's stored is the account email, name, prayers, saved verses and prayer days.
+- Add a privacy policy page (the stores ask for one): what's stored is the account email, name, prayers, saved verses, prayer days and prayer wall posts.
+- Add terms of use that forbid objectionable posts on the prayer wall (Apple's rule for apps with user posts), and link both pages from the About screen.
 - Read over the reflections in the API's `daily-sayings.json`.
 - Set `App__ModerationEmail` on the API and check reported prayer wall posts within a day (Apple asks for this). The API README says how.
 - The share card uses `react-native-view-shot` and `expo-sharing`, so make a new development build after pulling this (both work in Expo Go already).
