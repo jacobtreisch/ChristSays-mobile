@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { resetUser } from '@/lib/analytics';
 import { syncPrayerWidget } from '@/widgets/sync';
 
 import { api, setSignedOutHandler } from './api';
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clear = useCallback(() => {
+    resetUser();
     setUser(null);
     queryClient.clear();
   }, [queryClient]);

@@ -8,17 +8,31 @@ import {
 } from '@expo-google-fonts/cormorant-garamond';
 import { EBGaramond_400Regular, EBGaramond_400Regular_Italic, EBGaramond_500Medium } from '@expo-google-fonts/eb-garamond';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { identifyUser, trackScreen } from '@/lib/analytics';
 import { ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { fonts, useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Sends a screen view for each route change, by route pattern only (e.g. "prayer/[id]"), and ties events to the signed-in user id. */
+function Analytics({ userId }: { userId: string | null }) {
+  const segments = useSegments();
+  const screen = segments.filter((s) => !s.startsWith('(')).join('/') || 'index';
+  useEffect(() => {
+    trackScreen(screen);
+  }, [screen]);
+  useEffect(() => {
+    if (userId) identifyUser(userId);
+  }, [userId]);
+  return null;
+}
 
 function Navigator() {
   const { ready, user } = useAuth();
@@ -43,6 +57,8 @@ function Navigator() {
 
   const signedIn = !!user;
   return (
+    <>
+    <Analytics userId={user?.userId ?? null} />
     <Stack
       screenOptions={{
         headerTintColor: t.text,
@@ -76,6 +92,7 @@ function Navigator() {
         <Stack.Screen name="share" options={{ title: 'Share', presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
+    </>
   );
 }
 
