@@ -11,12 +11,16 @@ import { redWords } from '@/components/scripture';
 import { LoadError } from '@/components/states';
 import { WeekOfPrayer } from '@/components/streak';
 import { IconButton, SectionHeader } from '@/components/ui';
+import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { addDays, greeting, localDate, longDate, shortDate } from '@/lib/dates';
 import { initials } from '@/lib/names';
 import { useDaily, useRecent } from '@/lib/queries';
 import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { syncWidget } from '@/widgets/sync';
+
+/** The last day whose saying was counted as seen, so a refresh or a tab switch doesn't count it twice. */
+let viewed: string | null = null;
 
 /**
  * Today: the top of the page takes the colour of the hour (dawn, day, dusk or night) and holds the day's saying.
@@ -34,6 +38,15 @@ export default function Today() {
   useEffect(() => {
     if (daily.data) syncWidget(daily.data, tomorrow.data);
   }, [daily.data, tomorrow.data]);
+
+  // Once per day the saying loads on Today (not on every refresh).
+  const shown = daily.data?.date;
+  useEffect(() => {
+    if (shown && viewed !== shown) {
+      viewed = shown;
+      track('daily_saying_viewed');
+    }
+  }, [shown]);
 
   const refresh = () => {
     void daily.refetch();

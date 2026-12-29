@@ -32,14 +32,14 @@ const DailySayingWidget = (props: DailyWidgetProps, env: WidgetEnvironment) => {
   // Lock Screen, one line beside the clock: the system draws it in its own color.
   if (family === 'accessoryInline') {
     return (
-      <Text modifiers={[lineLimit(1), widgetURL('christsays://')]}>{`✝ “${words}”`}</Text>
+      <Text modifiers={[lineLimit(1), widgetURL('christsays://?from=widget&widget=saying')]}>{`✝ “${words}”`}</Text>
     );
   }
 
   // Lock Screen, the wide slot under the clock. The system tints it, so no colors here.
   if (family === 'accessoryRectangular') {
     return (
-      <VStack alignment="leading" spacing={1} modifiers={[containerBackground(paper, 'widget'), widgetURL('christsays://')]}>
+      <VStack alignment="leading" spacing={1} modifiers={[containerBackground(paper, 'widget'), widgetURL('christsays://?from=widget&widget=saying')]}>
         <Text modifiers={[font({ size: 11, weight: 'semibold' }), lineLimit(1)]}>{`✝ ${reference}`}</Text>
         <Text modifiers={[font({ size: 13, design: 'serif' }), italic(), lineLimit(3), minimumScaleFactor(0.8)]}>{`“${words}”`}</Text>
       </VStack>
@@ -53,7 +53,7 @@ const DailySayingWidget = (props: DailyWidgetProps, env: WidgetEnvironment) => {
     <VStack
       alignment="leading"
       spacing={small ? 6 : 10}
-      modifiers={[padding({ all: small ? 2 : 6 }), containerBackground(paper, 'widget'), widgetURL('christsays://')]}>
+      modifiers={[padding({ all: small ? 2 : 6 }), containerBackground(paper, 'widget'), widgetURL('christsays://?from=widget&widget=saying')]}>
       <Text modifiers={[font({ size: 10, weight: 'semibold' }), kerning(1.6), foregroundStyle(gold), lineLimit(1)]}>
         {small ? 'TODAY' : `RED LETTER DAILY · ${props.title.toUpperCase()}`}
       </Text>

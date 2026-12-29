@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { identifyUser, resetUser, track } from '@/lib/analytics';
 import { syncPrayerWidget } from '@/widgets/sync';
 
 import { api, setSignedOutHandler } from './api';
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clear = useCallback(() => {
+    resetUser();
     setUser(null);
     queryClient.clear();
   }, [queryClient]);
@@ -53,10 +55,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clear, reload]);
 
   const finish = useCallback(
-    async (result: AuthResult) => {
+    async (result: AuthResult, method: 'email' | 'google' | 'apple' | 'password_reset') => {
       await saveTokens(result.tokens);
       queryClient.clear();
       setUser(result.user);
+      identifyUser(result.user.userId);
+      track(result.isNewUser ? 'signed_up' : 'signed_in', { method });
     },
     [queryClient],
   );
@@ -67,14 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       reload,
       setUser,
-      signIn: async (email, password) => finish(await api<AuthResult>('/auth/login', { body: { email, password }, auth: false })),
+      signIn: async (email, password) => finish(await api<AuthResult>('/auth/login', { body: { email, password }, auth: false }), 'email'),
       signUp: async (email, password, displayName) =>
-        finish(await api<AuthResult>('/auth/register', { body: { email, password, displayName }, auth: false })),
-      signInWithGoogleToken: async (idToken) => finish(await api<AuthResult>('/auth/google', { body: { idToken }, auth: false })),
+        finish(await api<AuthResult>('/auth/register', { body: { email, password, displayName }, auth: false }), 'email'),
+      signInWithGoogleToken: async (idToken) => finish(await api<AuthResult>('/auth/google', { body: { idToken }, auth: false }), 'google'),
       signInWithAppleToken: async (idToken, nonce, fullName) =>
-        finish(await api<AuthResult>('/auth/apple', { body: { idToken, nonce, fullName }, auth: false })),
+        finish(await api<AuthResult>('/auth/apple', { body: { idToken, nonce, fullName }, auth: false }), 'apple'),
       resetPassword: async (email, code, newPassword) =>
-        finish(await api<AuthResult>('/auth/reset-password', { body: { email, code, newPassword }, auth: false })),
+        finish(await api<AuthResult>('/auth/reset-password', { body: { email, code, newPassword }, auth: false }), 'password_reset'),
       signOut: async () => {
         const tokens = await loadTokens();
         if (tokens) await api('/auth/logout', { body: { refreshToken: tokens.refreshToken }, auth: false }).catch(() => undefined);

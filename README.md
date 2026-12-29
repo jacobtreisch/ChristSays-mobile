@@ -123,10 +123,58 @@ TestFlight copy to your laptop.
 `.env` isn't uploaded to EAS, so Google sign-in stays hidden in these builds until its `EXPO_PUBLIC_GOOGLE_*`
 values are added as EAS environment variables.
 
+## Analytics and error tracking (PostHog)
+
+PostHog shows how many people use the app, which screens they open and what breaks. It's off until you set
+`EXPO_PUBLIC_POSTHOG_KEY`; with no key the app sends nothing anywhere.
+
+What it sends (all in `src/lib/analytics.ts`), every event tagged `app = christsays`:
+
+- Screen views on every route change, by route name only (`prayer/[id]`, never the id or a search).
+- App installed, updated, opened and backgrounded.
+- Uncaught errors and unhandled promise rejections, with stack traces.
+- `api_request_failed` for 5xx responses and network failures: method, route (ids and the query removed), status.
+- Device details PostHog adds itself: model, OS, app version, locale, time zone, and a country and city guess from the IP.
+- The internal user id once someone signs in (`identify`); `reset` on sign-out.
+- These action events, with only flags, counts and fixed labels as properties:
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `signed_up` / `signed_in` | an account is made / someone signs in | `method`: email, google, apple, password_reset |
+| `daily_saying_viewed` | Today shows the day's saying (once a day) | |
+| `daily_amen_tapped` | Amen on Today (marks a day of prayer) | |
+| `ask_searched` | Ask the Gospels runs a search | `had_results`, `result_count`, `typed`, `topic` (the picked topic's slug, or null) |
+| `prayer_added` | a prayer goes in the journal | `category`, `has_verse` |
+| `prayer_prayed` | "I prayed" on a journal prayer | |
+| `prayer_answered` | a prayer is marked answered | `has_note` |
+| `verse_saved` | a verse is bookmarked | |
+| `wall_post_created` | a prayer wall post goes up | `anonymous` |
+| `wall_praying_tapped` | Praying on someone's wall post | |
+| `wall_post_reported` / `wall_author_blocked` | Report / Block on the wall | `reason` on reports (the fixed reason picked from the list) |
+| `share_card_shared` | the share card image is shared | `style`: paper or candle |
+| `passage_shared` | a passage is shared as text | `as`: text |
+| `widget_opened_app` | a widget tap opened the app | `widget`: saying or prayers |
+
+What it never sends: email, names, prayer text, prayer wall posts, journal content, answer notes, what people type into Ask,
+console logs, taps or session replay.
+
+Setup:
+
+1. Create a PostHog project and copy its **project token** (starts with `phc_`) from Settings > Project.
+2. Locally, put it in `.env` as `EXPO_PUBLIC_POSTHOG_KEY`, and set `EXPO_PUBLIC_POSTHOG_HOST` to
+   `https://us.i.posthog.com` (US project) or `https://eu.i.posthog.com` (EU project).
+3. For TestFlight builds and the update workflow, add both on expo.dev > the project > Environment variables, in
+   the **production** environment (and preview/development if you use those), visibility **Plain text**. The token
+   isn't secret: it ships inside the app either way.
+4. In PostHog, turn on Error tracking > exception autocapture, or errors won't be recorded.
+
+`expo-application`, `expo-device`, `expo-file-system` and `expo-localization` came with this, so make a new build
+(TestFlight or development) to get them in; Expo Go already has all four.
+
 ## Before a store release
 
 - Use your own icon and splash if you want something other than the gold cross in `assets/images`.
-- Add a privacy policy page (the stores ask for one): what's stored is the account email, name, prayers, saved verses, prayer days and prayer wall posts.
+- Add a privacy policy page (the stores ask for one): what's stored is the account email, name, prayers, saved verses, prayer days and prayer wall posts. With PostHog on, it also needs to say that usage and crash data (screens viewed, errors, device model, OS, app version, approximate location from the IP) goes to PostHog, linked to the account's internal id. The App Store privacy labels then need Identifiers (User ID), Usage Data (Product Interaction), Diagnostics (Crash Data, Other Diagnostic Data) and Location (Coarse Location), all linked to the user and used for Analytics/App Functionality, not tracking.
 - Add terms of use that forbid objectionable posts on the prayer wall (Apple's rule for apps with user posts), and link both pages from the About screen.
 - Read over the reflections in the API's `daily-sayings.json`.
 - Set `App__ModerationEmail` on the API and check reported prayer wall posts within a day (Apple asks for this). The API README says how.

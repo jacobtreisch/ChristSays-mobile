@@ -10,6 +10,7 @@ import { ShareCard, type CardRef, type CardStyle } from '@/components/share-card
 import { LoadError } from '@/components/states';
 import { Button, Chip, Screen } from '@/components/ui';
 import { localDate } from '@/lib/dates';
+import { track } from '@/lib/analytics';
 import { useDaily } from '@/lib/queries';
 import { space } from '@/lib/theme';
 
@@ -31,6 +32,7 @@ export default function Share() {
       if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing isn’t available on this device.');
       tap('success');
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: daily.data.passage.reference });
+      track('share_card_shared', { style });
     } catch (e) {
       Alert.alert('Couldn’t share the image', e instanceof Error ? e.message : 'Try again, or share it as text.');
     } finally {

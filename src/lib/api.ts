@@ -1,3 +1,4 @@
+import { trackApiFailure } from './analytics';
 import { config } from './config';
 import { loadTokens, saveTokens } from './tokens';
 import type { AuthResult } from './types';
@@ -43,6 +44,7 @@ async function refreshTokens(): Promise<boolean> {
 
 /** Calls the API. Adds the access token, refreshes it once on a 401, and turns errors into ApiError. */
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+  const method = opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET');
   const send = async () => {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (opts.body !== undefined) headers['content-type'] = 'application/json';
@@ -51,7 +53,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
       if (tokens) headers.authorization = `Bearer ${tokens.accessToken}`;
     }
     return fetch(`${config.apiUrl}/api/v1${path}`, {
-      method: opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET'),
+      method,
       headers,
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
       signal: opts.signal,
@@ -61,7 +63,9 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   let res: Response;
   try {
     res = await send();
-  } catch {
+  } catch (e) {
+    // A cancelled request (the user typed on in Ask, or left the screen) isn't a failure.
+    if (!(e instanceof Error && e.name === 'AbortError')) trackApiFailure(method, path, 0, 'network');
     throw new ApiError(0, 'network', `Can't reach the server at ${config.apiUrl}. Check your connection.`);
   }
 
@@ -74,6 +78,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const text = await res.text();
   const data = text ? JSON.parse(text) : undefined;
   if (!res.ok) {
+    trackApiFailure(method, path, res.status, data?.error ?? 'error');
     throw new ApiError(res.status, data?.error ?? 'error', data?.message ?? 'Something went wrong. Try again.');
   }
   return data as T;

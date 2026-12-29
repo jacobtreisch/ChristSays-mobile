@@ -20,7 +20,7 @@ export type PrayerWidgetProps = {
 const PrayerJournalWidget = (props: PrayerWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const family = env.widgetFamily ?? 'systemSmall';
-  const url = widgetURL('christsays://prayers');
+  const url = widgetURL('christsays://prayers?from=widget&widget=prayers');
   const dark = env.colorScheme === 'dark';
   const paper = dark ? '#110F0C' : '#F4EFE5';
   const ink = dark ? '#EFE7D8' : '#1A1815';

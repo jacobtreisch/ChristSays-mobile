@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
+import { track } from './analytics';
 import { api } from './api';
 import { localDate } from './dates';
 import type { AskResult, Block, Book, Chapter, Daily, Prayer, PrayerCategory, ReportReason, SavedVerse, Stats, Topic, WallPost } from './types';
@@ -40,11 +41,15 @@ export function useAsk(q: string, topic: string | null) {
   const query = q.trim();
   return useQuery({
     queryKey: keys.ask(query, topic),
-    queryFn: ({ signal }) => {
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (query) params.set('q', query);
       if (topic) params.set('topic', topic);
-      return api<AskResult>(`/ask?${params}`, { signal });
+      const result = await api<AskResult>(`/ask?${params}`, { signal });
+      // Never the words they typed: only whether it found anything, and the fixed topic they picked, if any.
+      const count = result.passages.length + result.moreWords.length;
+      track('ask_searched', { had_results: count > 0, result_count: count, typed: !!query, topic: topic ?? null });
+      return result;
     },
     enabled: query.length >= 2 || !!topic,
     placeholderData: keepPreviousData,
@@ -107,7 +112,10 @@ export function useCreatePrayer() {
   const changed = usePrayerChanged();
   return useMutation({
     mutationFn: (input: PrayerInput) => api<Prayer>('/prayers', { body: input }),
-    onSuccess: changed,
+    onSuccess: (_, input) => {
+      track('prayer_added', { category: input.category, has_verse: !!input.verseId });
+      changed();
+    },
   });
 }
 
@@ -123,7 +131,10 @@ export function usePrayed() {
   const changed = usePrayerChanged();
   return useMutation({
     mutationFn: (id: string) => api<Prayer>(`/prayers/${id}/prayed`, { body: { date: localDate() } }),
-    onSuccess: changed,
+    onSuccess: () => {
+      track('prayer_prayed');
+      changed();
+    },
   });
 }
 
@@ -131,7 +142,10 @@ export function useAnswered(id: string) {
   const changed = usePrayerChanged();
   return useMutation({
     mutationFn: (input: { answered: boolean; note?: string | null }) => api<Prayer>(`/prayers/${id}/answered`, { body: input }),
-    onSuccess: changed,
+    onSuccess: (_, input) => {
+      if (input.answered) track('prayer_answered', { has_note: !!input.note?.trim() });
+      changed();
+    },
   });
 }
 
@@ -151,7 +165,10 @@ export function useCheckIn() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api<Stats>('/me/checkin', { body: { date: localDate() } }),
-    onSuccess: (stats) => qc.setQueryData(keys.stats, stats),
+    onSuccess: (stats) => {
+      track('daily_amen_tapped');
+      qc.setQueryData(keys.stats, stats);
+    },
   });
 }
 
@@ -180,6 +197,9 @@ export function useToggleSaved() {
       return { before };
     },
     onError: (_e, _v, ctx) => qc.setQueryData(keys.savedIds, ctx?.before),
+    onSuccess: (_, { saved }) => {
+      if (saved) track('verse_saved');
+    },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: keys.saved });
       qc.invalidateQueries({ queryKey: keys.stats });
@@ -226,7 +246,10 @@ export function useCreateWallPost() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { body: string; anonymous: boolean }) => api<WallPost>('/wall', { body: input }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['wall'] }),
+    onSuccess: (_, input) => {
+      track('wall_post_created', { anonymous: input.anonymous });
+      return qc.invalidateQueries({ queryKey: ['wall'] });
+    },
   });
 }
 
@@ -243,7 +266,10 @@ export function usePraying() {
       return { post };
     },
     onError: (_e, _v, ctx) => ctx && swap(ctx.post.postId, ctx.post),
-    onSuccess: (post) => swap(post.postId, post),
+    onSuccess: (post, { praying }) => {
+      if (praying) track('wall_praying_tapped');
+      swap(post.postId, post);
+    },
   });
 }
 
@@ -260,7 +286,10 @@ export function useReportWallPost() {
   const swap = useWallCache();
   return useMutation({
     mutationFn: ({ postId, reason }: { postId: string; reason: ReportReason }) => api<void>(`/wall/${postId}/report`, { body: { reason } }),
-    onSuccess: (_, { postId }) => swap(postId, null),
+    onSuccess: (_, { postId, reason }) => {
+      track('wall_post_reported', { reason });
+      swap(postId, null);
+    },
   });
 }
 
@@ -270,6 +299,7 @@ export function useBlockAuthor() {
   return useMutation({
     mutationFn: (postId: string) => api<Block>(`/wall/${postId}/block`, { method: 'POST' }),
     onSuccess: () => {
+      track('wall_author_blocked');
       qc.invalidateQueries({ queryKey: ['wall'] });
       qc.invalidateQueries({ queryKey: keys.blocks });
     },
