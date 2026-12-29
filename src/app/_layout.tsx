@@ -8,13 +8,14 @@ import {
 } from '@expo-google-fonts/cormorant-garamond';
 import { EBGaramond_400Regular, EBGaramond_400Regular_Italic, EBGaramond_500Medium } from '@expo-google-fonts/eb-garamond';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useSegments } from 'expo-router';
+import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { identifyUser, trackScreen } from '@/lib/analytics';
+import { identifyUser, trackScreen, trackWidgetOpen } from '@/lib/analytics';
 import { ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { fonts, useTheme } from '@/lib/theme';
@@ -24,13 +25,23 @@ SplashScreen.preventAutoHideAsync();
 /** Sends a screen view for each route change, by route pattern only (e.g. "prayer/[id]"), and ties events to the signed-in user id. */
 function Analytics({ userId }: { userId: string | null }) {
   const segments = useSegments();
+  const pathname = usePathname();
+  // The name is the route pattern (prayer/[id]), so no ids reach PostHog. It fires on every change of
+  // path, so moving from one prayer or chapter to the next counts as a new screen too.
   const screen = segments.filter((s) => !s.startsWith('(')).join('/') || 'index';
   useEffect(() => {
     trackScreen(screen);
-  }, [screen]);
+  }, [pathname, screen]);
   useEffect(() => {
     if (userId) identifyUser(userId);
   }, [userId]);
+  useEffect(() => {
+    void Linking.getInitialURL()
+      .then(trackWidgetOpen)
+      .catch(() => undefined);
+    const sub = Linking.addEventListener('url', (e) => trackWidgetOpen(e.url));
+    return () => sub.remove();
+  }, []);
   return null;
 }
 

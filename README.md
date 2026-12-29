@@ -130,14 +130,32 @@ PostHog shows how many people use the app, which screens they open and what brea
 
 What it sends (all in `src/lib/analytics.ts`), every event tagged `app = christsays`:
 
-- Screen views, by route name only (`prayer/[id]`, never the id or a search).
+- Screen views on every route change, by route name only (`prayer/[id]`, never the id or a search).
 - App installed, updated, opened and backgrounded.
 - Uncaught errors and unhandled promise rejections, with stack traces.
 - `api_request_failed` for 5xx responses and network failures: method, route (ids and the query removed), status.
 - Device details PostHog adds itself: model, OS, app version, locale, time zone, and a country and city guess from the IP.
 - The internal user id once someone signs in (`identify`); `reset` on sign-out.
+- These action events, with only flags, counts and fixed labels as properties:
 
-What it never sends: email, names, prayer text, prayer wall posts, journal content, what people type into Ask,
+| Event | When | Properties |
+| --- | --- | --- |
+| `signed_up` / `signed_in` | an account is made / someone signs in | `method`: email, google, apple, password_reset |
+| `daily_saying_viewed` | Today shows the day's saying (once a day) | |
+| `daily_amen_tapped` | Amen on Today (marks a day of prayer) | |
+| `ask_searched` | Ask the Gospels runs a search | `had_results`, `result_count`, `typed`, `topic` (the picked topic's slug, or null) |
+| `prayer_added` | a prayer goes in the journal | `category`, `has_verse` |
+| `prayer_prayed` | "I prayed" on a journal prayer | |
+| `prayer_answered` | a prayer is marked answered | `has_note` |
+| `verse_saved` | a verse is bookmarked | |
+| `wall_post_created` | a prayer wall post goes up | `anonymous` |
+| `wall_praying_tapped` | Praying on someone's wall post | |
+| `wall_post_reported` / `wall_author_blocked` | Report / Block on the wall | `reason` on reports (the fixed reason picked from the list) |
+| `share_card_shared` | the share card image is shared | `style`: paper or candle |
+| `passage_shared` | a passage is shared as text | `as`: text |
+| `widget_opened_app` | a widget tap opened the app | `widget`: saying or prayers |
+
+What it never sends: email, names, prayer text, prayer wall posts, journal content, answer notes, what people type into Ask,
 console logs, taps or session replay.
 
 Setup:

@@ -80,3 +80,18 @@ export function routeOf(path: string): string {
 export function trackError(error: unknown, where: string) {
   posthog?.captureException(error, { where });
 }
+
+/** Values an event may carry: flags, counts and fixed labels only. Never text that a person wrote or typed. */
+export type EventProps = Record<string, string | number | boolean | null>;
+
+/** An action event, like 'prayer_added'. Does nothing when PostHog is off. */
+export function track(event: string, props?: EventProps) {
+  posthog?.capture(event, props);
+}
+
+/** Records a tap on a widget that opened the app. Widget links carry ?from=widget plus the widget's name. */
+export function trackWidgetOpen(url: string | null) {
+  if (!url || !/[?&]from=widget\b/.test(url)) return;
+  const widget = /[?&]widget=([a-z]+)/.exec(url)?.[1] ?? 'unknown';
+  track('widget_opened_app', { widget });
+}

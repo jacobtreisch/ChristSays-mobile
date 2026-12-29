@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Share, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
+import { track } from '@/lib/analytics';
 import { useSavedIds, useToggleSaved } from '@/lib/queries';
 import { fonts, space, useTheme } from '@/lib/theme';
 import type { Passage, Verse } from '@/lib/types';
@@ -69,7 +70,11 @@ export function shareText(p: Passage): string {
 
 export function sharePassage(p: Passage) {
   tap();
-  Share.share({ message: shareText(p) }).catch(() => undefined);
+  Share.share({ message: shareText(p) })
+    .then((r) => {
+      if (r.action === Share.sharedAction) track('passage_shared', { as: 'text' });
+    })
+    .catch(() => undefined);
 }
 
 /** A bookmark that keeps the passage in the person's saved verses. */
