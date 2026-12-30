@@ -171,6 +171,38 @@ Setup:
 `expo-application`, `expo-device`, `expo-file-system` and `expo-localization` came with this, so make a new build
 (TestFlight or development) to get them in; Expo Go already has all four.
 
+## Asking people to update
+
+When a new version is in the store, the app can ask people on older versions to update. The API decides which
+versions are current from env vars in Coolify (`AppVersion__Ios__Latest`, `AppVersion__Ios__Minimum`,
+`AppVersion__Ios__StoreUrl` and the same three for `Android`; see the API's README). On launch, and when it comes
+back to the front after 30 minutes or more, the app compares them with its own `version` from `app.config.ts`:
+
+- Below **Latest**: an "Update available" pop-up with Update and Not now. Not now hides it until an even newer
+  version comes out.
+- Below **Minimum**: a full-screen "Please update" page with only the button to the store. Nothing gets past it,
+  Android's back button included.
+
+Nothing set on the server, no connection, Expo Go and the web: no prompt. On Android the Update button uses
+Google Play's own in-app update screen (`expo-in-app-updates`) when the app was installed from Play and Play has the
+update, and opens the Play Store page otherwise. On iPhone it opens `AppVersion__Ios__StoreUrl`, or the App Store
+app if that isn't set. `expo-in-app-updates` is linked on Android only (`expo.autolinking.ios.exclude` in
+`package.json`), so it adds nothing to the iPhone app.
+
+To release a version:
+
+1. Raise `version` in `app.config.ts` (for example `1.0.0` to `1.1.0`). The build number goes up by itself.
+2. Build and submit as usual, and wait until the new version is live in the store.
+3. Then set `AppVersion__Ios__Latest=1.1.0` in Coolify and restart the API. Set `AppVersion__Ios__Minimum` too
+   only when older versions really must stop (for example after an API change they can't handle).
+
+Changes that are only JavaScript still go out by EAS Update as before and don't need any of this. The prompt is
+for new store versions. Analytics events: `app_update_prompt_shown` (`kind`: optional or required, `current`,
+`latest`), `app_update_tapped` and `app_update_dismissed`.
+
+This adds a native module, so it needs a new build (TestFlight or development); EAS Update can't bring it to an
+older build.
+
 ## Before a store release
 
 - Use your own icon and splash if you want something other than the gold cross in `assets/images`.

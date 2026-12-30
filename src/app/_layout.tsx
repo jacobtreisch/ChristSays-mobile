@@ -15,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { UpdatePrompt } from '@/components/update-prompt';
 import { identifyUser, trackScreen, trackWidgetOpen } from '@/lib/analytics';
 import { ApiError } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -103,6 +104,8 @@ function Navigator() {
         <Stack.Screen name="share" options={{ title: 'Share', presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
+    {/* Over everything, signed in or not, so a version too old to work can't be used past it. */}
+    <UpdatePrompt />
     </>
   );
 }
