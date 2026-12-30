@@ -171,6 +171,37 @@ Setup:
 `expo-application`, `expo-device`, `expo-file-system` and `expo-localization` came with this, so make a new build
 (TestFlight or development) to get them in; Expo Go already has all four.
 
+## Asking people to update
+
+When a new version is in the store, the app can ask people on older versions to update. The API's
+`GET /api/v1/app-version` says which versions are current, from settings in Coolify (`App__LatestIosVersion`,
+`App__MinimumIosVersion`, `App__IosStoreUrl` and the same for Android; see the API's README). On launch, and when
+it comes back to the front after 30 minutes or more, the app compares them with its own `version` from
+`app.config.ts`:
+
+- Below the **latest**: an "Update available" pop-up with Update and Not now. Not now hides it until an even newer
+  version comes out.
+- Below the **minimum**: a full-screen "Please update" page with only the button to the store. Nothing gets past
+  it, Android's back button included. The last answer is kept on the phone, so it shows offline too.
+
+Nothing set on the server, Expo Go and the web: no prompt. The Update button opens `App__IosStoreUrl` (the App
+Store app if it isn't set) on iPhone, and the Play Store app on Android. It's plain JavaScript, so it can go out by
+EAS Update to any build that already has `expo-application` (it came with PostHog).
+
+To see the prompts in a development build, put `EXPO_PUBLIC_TEST_APP_VERSION=0.9.0` in `.env`: the app then acts as
+if it were 0.9.0.
+
+To release a version:
+
+1. Raise `version` in `app.config.ts` (for example `1.0.0` to `1.1.0`). The build number goes up by itself.
+2. Build and submit as usual, and wait until the new version is live in the store.
+3. Then set `App__LatestIosVersion=1.1.0` in Coolify and restart the API. Set `App__MinimumIosVersion` too only
+   when older versions really must stop (for example after an API change they can't handle).
+
+Changes that are only JavaScript still go out by EAS Update as before and don't need any of this. Analytics
+events: `app_update_prompt_shown` (`kind`: optional or required, `current`, `latest`), `app_update_tapped` and
+`app_update_dismissed`.
+
 ## Before a store release
 
 - Use your own icon and splash if you want something other than the gold cross in `assets/images`.
