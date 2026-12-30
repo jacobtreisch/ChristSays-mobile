@@ -4,30 +4,30 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 
 import { track } from './analytics';
-import { config, hasNativeModule, inExpoGo } from './config';
+import { config, inExpoGo } from './config';
 
 /**
- * The update prompt. The API says which versions are current (AppVersion__* env vars in Coolify, see the API's
- * README), and the app compares them with its own store version, the "1.0.0" in app.config.ts:
+ * The update prompt. The API's GET /app-version says which versions are current (App__LatestIosVersion,
+ * App__MinimumIosVersion and so on in Coolify, see the API's README; same as Trope Shelf), and the app compares them
+ * with its own store version, the "1.0.0" in app.config.ts:
  *
  * - below latestVersion: an "Update available" pop-up that can be closed;
  * - below minimumVersion: a full-screen "Please update" page with only a button to the store.
  *
- * With nothing set on the server, or no connection, nothing shows. Expo Go and the web are skipped.
+ * With nothing set on the server nothing shows. Expo Go and the web are skipped. Plain JavaScript, so it can go out
+ * by EAS Update.
  */
 
-export type AppVersionInfo = {
-  platform: string;
-  latestVersion: string | null;
-  minimumVersion: string | null;
-  storeUrl: string | null;
-};
+export type PlatformVersion = { latestVersion: string | null; minimumVersion: string | null; storeUrl: string | null };
+export type AppVersionInfo = { ios?: PlatformVersion; android?: PlatformVersion };
 
 export type UpdateState =
   | { kind: 'none' }
   | { kind: 'optional' | 'required'; current: string; latest: string; storeUrl: string | null };
 
 const DISMISSED_KEY = 'update.dismissed';
+/** The API's last answer, so the "Please update" page still shows when the app opens offline. */
+const SAVED_KEY = 'update.lastAnswer';
 /** How often coming back to the app checks again. Opening it fresh always checks. */
 const RECHECK_MS = 30 * 60 * 1000;
 
@@ -45,7 +45,7 @@ export function compareVersions(a: string, b: string): number {
 const isVersion = (v: string | null | undefined): v is string => !!v && /^\d+(\.\d+)*$/.test(v);
 
 /** What to show for this version, from what the API sent. Pure, so it's easy to reason about. */
-export function decide(current: string | null, info: AppVersionInfo | null, dismissed: string | null): UpdateState {
+export function decide(current: string | null, info: PlatformVersion | null | undefined, dismissed: string | null): UpdateState {
   if (!isVersion(current) || !info) return { kind: 'none' };
   const latest = isVersion(info.latestVersion) ? info.latestVersion : null;
   const minimum = isVersion(info.minimumVersion) ? info.minimumVersion : null;
@@ -58,20 +58,38 @@ export function decide(current: string | null, info: AppVersionInfo | null, dism
   return { kind: 'none' };
 }
 
-async function fetchInfo(): Promise<AppVersionInfo | null> {
+async function fetchInfo(): Promise<PlatformVersion | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const res = await fetch(`${config.apiUrl}/api/v1/app-version?platform=${Platform.OS}`, {
-      headers: { accept: 'application/json' },
-      signal: controller.signal,
-    });
-    return res.ok ? ((await res.json()) as AppVersionInfo) : null;
+    const res = await fetch(`${config.apiUrl}/api/v1/app-version`, { headers: { accept: 'application/json' }, signal: controller.signal });
+    if (!res.ok) return null;
+    const all = (await res.json()) as AppVersionInfo;
+    const mine = (Platform.OS === 'ios' ? all.ios : all.android) ?? { latestVersion: null, minimumVersion: null, storeUrl: null };
+    void SecureStore.setItemAsync(SAVED_KEY, JSON.stringify(mine)).catch(() => undefined);
+    return mine;
   } catch {
-    return null; // offline or the server is down: no prompt, try again next time
+    // Offline or the server is down: go by the last answer, if there was one.
+    const saved = await SecureStore.getItemAsync(SAVED_KEY).catch(() => null);
+    try {
+      return saved ? (JSON.parse(saved) as PlatformVersion) : null;
+    } catch {
+      return null;
+    }
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * The version this copy was installed as from the store (CFBundleShortVersionString, versionName). It comes from the
+ * native app, so an EAS Update doesn't change it. In a dev build, EXPO_PUBLIC_TEST_APP_VERSION=0.9.0 in .env pretends
+ * to be that version, to see the prompts.
+ */
+function installedVersion(): string | null {
+  const test = process.env.EXPO_PUBLIC_TEST_APP_VERSION;
+  if (__DEV__ && test) return test;
+  return Application.nativeApplicationVersion;
 }
 
 /** Checks on launch and when the app comes back to the front, and says what to show. */
@@ -88,9 +106,9 @@ export function useAppUpdate() {
     const check = async () => {
       lastCheck.current = Date.now();
       const [info, dismissed] = await Promise.all([fetchInfo(), SecureStore.getItemAsync(DISMISSED_KEY).catch(() => null)]);
-      // No answer keeps what's showing, so the "Please update" page doesn't vanish when the connection drops.
+      // No answer at all keeps what's showing.
       if (!alive || !info) return;
-      const next = decide(Application.nativeApplicationVersion, info, dismissed);
+      const next = decide(installedVersion(), info, dismissed);
       const key = next.kind === 'none' ? '' : `${next.kind}:${next.latest}`;
       if (next.kind !== 'none' && key !== shown.current) {
         track('app_update_prompt_shown', { kind: next.kind, current: next.current, latest: next.latest });
@@ -118,30 +136,16 @@ export function useAppUpdate() {
   return { state, dismiss };
 }
 
-/**
- * Sends people to the new version. On Android this uses Google Play's own in-app update screen when the build has
- * it and Play has the update (immediate for a required update, a download in the background otherwise), and
- * the Play Store page if not. On iPhone it opens the App Store link from the server.
- */
+/** Opens the store. On Android the Play Store app first, then its website; on iPhone the link from the server. */
 export async function openUpdate(state: Exclude<UpdateState, { kind: 'none' }>) {
   track('app_update_tapped', { kind: state.kind, latest: state.latest });
-  if (Platform.OS === 'android' && hasNativeModule('ExpoInAppUpdates')) {
-    try {
-      const updates = await import('expo-in-app-updates');
-      const info = await updates.checkForUpdate();
-      if (info.updateAvailable) {
-        const immediate = state.kind === 'required' && info.immediateAllowed !== false;
-        if (await updates.startUpdate(immediate)) return;
-      }
-    } catch {
-      // Not installed from Google Play (a test build), or Play couldn't start it: fall back to the store page.
-    }
-  }
-  const fallback =
+  const id = Application.applicationId ?? 'com.christsays';
+  const play = state.storeUrl?.match(/^https:\/\/play\.google\.com\/store\/apps\/details\?id=([\w.]+)/)?.[1];
+  const urls =
     Platform.OS === 'android'
-      ? [`market://details?id=${Application.applicationId}`, `https://play.google.com/store/apps/details?id=${Application.applicationId}`]
-      : ['itms-apps://apps.apple.com'];
-  for (const url of [state.storeUrl, ...fallback]) {
+      ? [`market://details?id=${play ?? id}`, state.storeUrl, `https://play.google.com/store/apps/details?id=${id}`]
+      : [state.storeUrl, 'itms-apps://apps.apple.com'];
+  for (const url of urls) {
     if (!url) continue;
     try {
       await Linking.openURL(url);
